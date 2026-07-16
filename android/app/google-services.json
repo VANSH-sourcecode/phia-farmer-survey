@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "246353644867",
+    "project_id": "phia-farmer-survey",
+    "storage_bucket": "phia-farmer-survey.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:246353644867:android:ea965f6488425cdecc33f6",
+        "android_client_info": {
+          "package_name": "com.phiafoundation.phia_farmer_survey"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCevgX8ULwrSkZHfb526gCy8pzpt3ip88c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
