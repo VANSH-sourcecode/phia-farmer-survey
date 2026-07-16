@@ -43,3 +43,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+
+.backup/
+.claude/
+flutter_run*.txt
+android/app/google-services.json
