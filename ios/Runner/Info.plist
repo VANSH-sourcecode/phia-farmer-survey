@@ -66,5 +66,17 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+
+	<!-- Permissions used by the survey app (GPS + photo capture) -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>This app uses your location to record the GPS coordinates of farmer surveys.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>This app uses your location to record the GPS coordinates of farmer surveys even while in the background.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>This app uses the camera to capture a photo of the farmer for the survey record.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>This app accesses your photo library to attach an existing photo to a farmer survey.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>This app saves survey photos to your photo library.</string>
 </dict>
 </plist>

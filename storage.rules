@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// PHIA Farmer Survey — Firebase Storage security rules.
+//
+// Farmer photos are stored under: surveys/{surveyId}/farmer_photo.jpg
+// Any authenticated user may read photos (admins view them in the detail
+// screens) and upload/delete the photo for the survey they are syncing.
+//
+// Deploy with: firebase deploy --only storage
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /surveys/{surveyId}/{fileName} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null;
+    }
+  }
+}

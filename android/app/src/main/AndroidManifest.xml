@@ -3,6 +3,14 @@
         android:label="phia_farmer_survey"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <!-- Google Maps API key.
+             REPLACE "YOUR_MAPS_API_KEY" with a real key from the Google Cloud
+             console (same Firebase project, Maps SDK for Android enabled).
+             Without a valid key the map view renders blank. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="YOUR_MAPS_API_KEY"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -42,4 +50,10 @@
             <data android:mimeType="text/plain"/>
         </intent>
     </queries>
+
+    <!-- Network access for Firebase / Firestore / Storage sync -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- GPS / location capture for farmer surveys -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 </manifest>
