@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:phia_farmer_survey/models/survey_model.dart';
 import 'package:phia_farmer_survey/utils/formatters.dart';
 import 'package:phia_farmer_survey/widgets/sync_status_badge.dart';
@@ -79,12 +79,48 @@ class SurveyCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Sync status badge (header row's third child)
                   SyncStatusBadge(
                     syncStatusString: survey.syncStatus,
                     compact: true,
                   ),
                 ],
               ),
+              if (survey.syncStatus == 'failed' &&
+                  survey.lastSyncError != null &&
+                  survey.lastSyncError!.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 14,
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          survey.lastSyncError!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onErrorContainer,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 12),
               // Details row
               Row(

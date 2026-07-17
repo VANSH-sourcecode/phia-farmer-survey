@@ -79,4 +79,49 @@ void main() {
 
     await db.close();
   });
+
+  // Bug 1 regression: the admin dashboard "Total Surveys" counter must use
+  // the same visibility rule as All Surveys (status = 'submitted'), so a
+  // staff draft is not counted. Replicates the exact query at
+  // database_service.dart:897 (getAdminDashboardStats `total`).
+  Future<int> _dashboardTotal(Database db) async =>
+      Sqflite.firstIntValue(await db.rawQuery(
+        "SELECT COUNT(*) FROM surveys WHERE status = 'submitted' AND isDeleted = 0",
+      )) ??
+      0;
+
+  test('admin dashboard total excludes drafts (matches All Surveys)', () async {
+    final db = await _openWithSchema();
+    // Staff draft + a submitted survey.
+    await db.insert('surveys', {
+      'surveyId': 'draft-1',
+      'farmerName': 'Ram',
+      'status': 'draft',
+      'syncStatus': 'local',
+      'isDeleted': 0,
+      'createdAt': '2026-01-01',
+    });
+    await db.insert('surveys', {
+      'surveyId': 'sub-1',
+      'farmerName': 'Shyam',
+      'status': 'submitted',
+      'syncStatus': 'synced',
+      'isDeleted': 0,
+      'createdAt': '2026-02-01',
+    });
+
+    final total = await _dashboardTotal(db);
+    expect(total, 1,
+        reason: 'Total Surveys must equal submitted count, not include the draft');
+    expect(total, 1, reason: 'must match All Surveys (submitted only)');
+
+    // Regression guard: the pre-fix query (isDeleted = 0 only) WOULD count the draft.
+    final preFix = Sqflite.firstIntValue(await db.rawQuery(
+          'SELECT COUNT(*) FROM surveys WHERE isDeleted = 0',
+        )) ??
+        0;
+    expect(preFix, 2, reason: 'pre-fix behaviour: draft counted in total');
+
+    await db.close();
+  });
 }

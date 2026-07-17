@@ -891,8 +891,11 @@ class DatabaseService {
       final monthStartStr =
           '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
 
+      // Count only submitted surveys so this matches the admin "All Surveys"
+      // view, which filters status = 'submitted' (drafts are private to
+      // the creating staff member and must not surface to admins).
       final total = Sqflite.firstIntValue(await db.rawQuery(
-            'SELECT COUNT(*) FROM surveys WHERE isDeleted = 0',
+            "SELECT COUNT(*) FROM surveys WHERE status = 'submitted' AND isDeleted = 0",
           )) ??
           0;
 

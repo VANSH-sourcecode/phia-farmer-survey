@@ -41,8 +41,8 @@ class SyncEvent {
 ///
 /// Responsibilities:
 /// - Periodic & connectivity-triggered sync
-/// - Upload local surveys (with photo) → Firestore + Cloud Storage
-/// - Download server changes → local SQLite
+  /// 1. Upload local surveys (with photo) -> Firestore + Cloud Storage
+  /// 2. Download server-side changes -> local SQLite
 /// - Exponential-backoff retry for failed uploads
 class SyncService {
   // ---------------------------------------------------------------------------
@@ -106,7 +106,7 @@ class SyncService {
     _connectivitySubscription =
         ConnectivityService.instance.connectivityStream.listen((isOnline) {
       if (isOnline) {
-        AppLogger.info(_tag, 'Device came online – triggering full sync',
+        AppLogger.info(_tag, 'Device came online - triggering full sync',
         );
         performFullSync();
       }
@@ -125,15 +125,15 @@ class SyncService {
   // ---------------------------------------------------------------------------
 
   /// Executes a complete bidirectional sync cycle:
-  /// 1. Upload pending local surveys → Firestore.
-  /// 2. Download server-side changes → local SQLite.
+  /// 1. Upload pending local surveys -> Firestore.
+  /// 2. Download server-side changes -> local SQLite.
   Future<void> performFullSync() async {
     if (!ConnectivityService.instance.isConnected) {
-      AppLogger.debug(_tag, 'Skipping sync – device offline');
+      AppLogger.debug(_tag, 'Skipping sync - device offline');
       return;
     }
     if (_isSyncing) {
-      AppLogger.debug(_tag, 'Skipping sync – already in progress');
+      AppLogger.debug(_tag, 'Skipping sync - already in progress');
       return;
     }
 
@@ -194,10 +194,22 @@ class SyncService {
       await dbService.updateSyncStatus(survey.surveyId, 'syncing');
       _emitEvent(type: 'upload_start', surveyId: survey.surveyId);
 
+      // Firestore document FIRST.
+      // Write the survey data before the optional photo so a photo-upload
+      // failure (e.g. Storage rules not yet deployed) can never orphan the
+      // survey data in local "Pending" -- the document is already safe.
+      final firestoreData = survey.toFirestore();
+      firestoreData['lastSyncedAt'] = FieldValue.serverTimestamp();
+
+      await _firestore
+          .collection('surveys')
+          .doc(survey.surveyId)
+          .set(firestoreData, SetOptions(merge: true));
+
       String? uploadedPhotoUrl = survey.photoUrl;
       String? uploadedPhotoStoragePath = survey.photoStoragePath;
 
-      // ── Photo upload ──────────────────────────────────────────────────────
+      // Photo upload (best-effort).
       if (survey.photoLocalPath != null &&
           survey.photoLocalPath!.isNotEmpty &&
           (survey.photoUrl == null || survey.photoUrl!.isEmpty)) {
@@ -235,26 +247,8 @@ class SyncService {
         }
       }
 
-      // ── Firestore document ────────────────────────────────────────────────
-      final firestoreData = survey.toFirestore();
 
-      // Merge freshly-uploaded photo data.
-      if (uploadedPhotoUrl != null && uploadedPhotoUrl.isNotEmpty) {
-        firestoreData['photoUrl'] = uploadedPhotoUrl;
-      }
-      if (uploadedPhotoStoragePath != null &&
-          uploadedPhotoStoragePath.isNotEmpty) {
-        firestoreData['photoStoragePath'] = uploadedPhotoStoragePath;
-      }
-
-      firestoreData['lastSyncedAt'] = FieldValue.serverTimestamp();
-
-      await _firestore
-          .collection('surveys')
-          .doc(survey.surveyId)
-          .set(firestoreData, SetOptions(merge: true));
-
-      // ── Mark synced locally ───────────────────────────────────────────────
+      // Mark synced locally.
       await dbService.updateSyncStatus(
         survey.surveyId,
         'synced',
@@ -420,7 +414,7 @@ class SyncService {
         "UPDATE surveys SET syncStatus = 'pending', lastSyncError = NULL "
         "WHERE syncStatus = 'failed' AND isDeleted = 0",
       );
-      AppLogger.info(_tag, 'Manual sync triggered – failed surveys reset to pending',
+    AppLogger.info(_tag, 'Manual sync triggered - failed surveys reset to pending',
       );
 
       await performFullSync();
@@ -450,7 +444,7 @@ class SyncService {
   /// Retries uploading a single survey if it is still in a retryable state.
   Future<void> _retrySingleSurvey(String surveyId) async {
     if (!ConnectivityService.instance.isConnected) {
-      AppLogger.debug(_tag, 'Retry skipped for $surveyId – device offline',
+    AppLogger.debug(_tag, 'Retry skipped for ${surveyId} - device offline',
       );
       return;
     }
