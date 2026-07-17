@@ -43,7 +43,11 @@ class StatCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: color, size: 24),
               ),
-              const SizedBox(height: 12),
+              // Flexible spacer so the column never overflows its given
+              // height (e.g. when the grid cell is shorter than the natural
+              // content height). Without this, fixed spacers + fixed text
+              // overflow the card's inner Column by a few px at any width.
+              const Spacer(),
               // Value
               Text(
                 value,
@@ -51,6 +55,8 @@ class StatCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: theme.colorScheme.onSurface,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
               // Label
