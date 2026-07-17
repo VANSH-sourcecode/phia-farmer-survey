@@ -210,6 +210,10 @@ class SyncService {
       String? uploadedPhotoStoragePath = survey.photoStoragePath;
 
       // Photo upload (best-effort).
+      // A photo failure must NOT block the survey's data sync: the Firestore
+      // document above is already written, so we catch the real exception,
+      // log it verbatim, and keep the survey synced. The survey stays in
+      // "Pending/Failed Sync" only when the data document itself fails.
       if (survey.photoLocalPath != null &&
           survey.photoLocalPath!.isNotEmpty &&
           (survey.photoUrl == null || survey.photoUrl!.isEmpty)) {
@@ -217,33 +221,42 @@ class SyncService {
         if (await localFile.exists()) {
           final storagePath =
               'surveys/${survey.surveyId}/farmer_photo.jpg';
-          final ref = _storage.ref(storagePath);
+          try {
+            final ref = _storage.ref(storagePath);
 
-          AppLogger.debug(_tag, 'Uploading photo for ${survey.surveyId}',
-          );
+            AppLogger.debug(_tag, 'Uploading photo for ${survey.surveyId}');
 
-          await ref.putFile(
-            localFile,
-            SettableMetadata(contentType: 'image/jpeg'),
-          );
+            await ref.putFile(
+              localFile,
+              SettableMetadata(contentType: 'image/jpeg'),
+            );
 
-          uploadedPhotoUrl = await ref.getDownloadURL();
-          uploadedPhotoStoragePath = storagePath;
+            uploadedPhotoUrl = await ref.getDownloadURL();
+            uploadedPhotoStoragePath = storagePath;
 
-          // Persist photo URLs locally.
-          await dbService.updateSyncStatus(
-            survey.surveyId,
-            'syncing',
-            photoUrl: uploadedPhotoUrl,
-            photoStoragePath: uploadedPhotoStoragePath,
-          );
+            // Persist photo URLs locally.
+            await dbService.updateSyncStatus(
+              survey.surveyId,
+              'syncing',
+              photoUrl: uploadedPhotoUrl,
+              photoStoragePath: uploadedPhotoStoragePath,
+            );
 
-          AppLogger.info(_tag, 'Photo uploaded for ${survey.surveyId}',
-          );
+            AppLogger.info(_tag, 'Photo uploaded for ${survey.surveyId}');
+          } catch (photoErr, photoStack) {
+            // Log the ACTUAL exception (e.g. storage/unauthorized when
+            // Storage rules are not yet deployed) instead of swallowing it.
+            AppLogger.error(_tag,
+                'Photo upload failed for ${survey.surveyId} (survey data already synced): $photoErr\n$photoStack');
+            await dbService.updateSyncStatus(
+              survey.surveyId,
+              'syncing',
+              error: 'Photo upload failed: $photoErr',
+            );
+          }
         } else {
           AppLogger.warning(_tag, 'Local photo file not found for ${survey.surveyId}: '
-                '${survey.photoLocalPath}',
-          );
+                '${survey.photoLocalPath}');
         }
       }
 

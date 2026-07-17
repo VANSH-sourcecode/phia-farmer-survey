@@ -124,4 +124,70 @@ void main() {
 
     await db.close();
   });
+
+  // Bug 2 regression: Today / Week / Month admin counters must also exclude
+  // drafts, exactly like Total. Replicates the three queries at
+  // database_service.dart:917-933 (getAdminDashboardStats) against an
+  // in-memory DB, asserting a draft dated today is not counted.
+  Future<int> _todayCount(Database db, String todayStr) async =>
+      Sqflite.firstIntValue(await db.rawQuery(
+        "SELECT COUNT(*) FROM surveys WHERE createdAt LIKE ? AND status = 'submitted' AND isDeleted = 0",
+        ['$todayStr%'],
+      ))!;
+  Future<int> _weekCount(Database db, String weekStartStr) async =>
+      Sqflite.firstIntValue(await db.rawQuery(
+        "SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND status = 'submitted' AND isDeleted = 0",
+        [weekStartStr],
+      ))!;
+  Future<int> _monthCount(Database db, String monthStartStr) async =>
+      Sqflite.firstIntValue(await db.rawQuery(
+        "SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND status = 'submitted' AND isDeleted = 0",
+        [monthStartStr],
+      ))!;
+
+  test('admin Today/Week/Month exclude drafts', () async {
+    final now = DateTime.now();
+    final todayStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final weekStart = now.subtract(Duration(days: now.weekday - 1));
+    final weekStartStr =
+        '${weekStart.year}-${weekStart.month.toString().padLeft(2, '0')}-${weekStart.day.toString().padLeft(2, '0')}';
+    final monthStartStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-01';
+
+    final db = await _openWithSchema();
+    // A draft dated today and a submitted survey dated today.
+    await db.insert('surveys', {
+      'surveyId': 'draft-today',
+      'farmerName': 'Ram',
+      'status': 'draft',
+      'syncStatus': 'local',
+      'isDeleted': 0,
+      'createdAt': '$todayStr 10:00:00',
+    });
+    await db.insert('surveys', {
+      'surveyId': 'sub-today',
+      'farmerName': 'Shyam',
+      'status': 'submitted',
+      'syncStatus': 'synced',
+      'isDeleted': 0,
+      'createdAt': '$todayStr 11:00:00',
+    });
+
+    expect(await _todayCount(db, todayStr), 1,
+        reason: 'Today must count only the submitted survey, not the draft');
+    expect(await _weekCount(db, weekStartStr), 1,
+        reason: 'Week must exclude the draft');
+    expect(await _monthCount(db, monthStartStr), 1,
+        reason: 'Month must exclude the draft');
+
+    // Regression guard: pre-fix queries (no status filter) WOULD count the draft.
+    final preFixWeek = Sqflite.firstIntValue(await db.rawQuery(
+          'SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND isDeleted = 0',
+          [weekStartStr],
+        ))!;
+    expect(preFixWeek, 2, reason: 'pre-fix behaviour: draft counted in week');
+
+    await db.close();
+  });
 }

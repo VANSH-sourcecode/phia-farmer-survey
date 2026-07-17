@@ -915,19 +915,19 @@ class DatabaseService {
           0;
 
       final todayCount = Sqflite.firstIntValue(await db.rawQuery(
-            'SELECT COUNT(*) FROM surveys WHERE createdAt LIKE ? AND isDeleted = 0',
+            "SELECT COUNT(*) FROM surveys WHERE createdAt LIKE ? AND status = 'submitted' AND isDeleted = 0",
             ['$todayStr%'],
           )) ??
           0;
 
       final weekCount = Sqflite.firstIntValue(await db.rawQuery(
-            'SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND isDeleted = 0',
+            "SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND status = 'submitted' AND isDeleted = 0",
             [weekStartStr],
           )) ??
           0;
 
       final monthCount = Sqflite.firstIntValue(await db.rawQuery(
-            'SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND isDeleted = 0',
+            "SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND status = 'submitted' AND isDeleted = 0",
             [monthStartStr],
           )) ??
           0;
