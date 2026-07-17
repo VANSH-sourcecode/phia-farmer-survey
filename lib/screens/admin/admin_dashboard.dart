@@ -107,7 +107,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       crossAxisCount: 2,
                       mainAxisSpacing: 8,
                       crossAxisSpacing: 8,
-                      childAspectRatio: 1.4,
+                      mainAxisExtent: 150,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       children: [
