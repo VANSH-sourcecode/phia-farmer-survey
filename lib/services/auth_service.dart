@@ -275,12 +275,16 @@ class AuthService {
   }
 
   /// Retrieves all staff members from Firestore.
+  ///
+  /// Note: no server-side orderBy is used. The query filters by role only
+  /// (a single-field, automatically-indexed filter), so it needs NO composite
+  /// index and works even before firestore.indexes.json is deployed. Sorting
+  /// is done client-side in StaffManagementScreen._filterStaff.
   Future<List<UserModel>> getAllStaff() async {
     try {
       final snapshot = await _firestore
           .collection('users')
           .where('role', isEqualTo: 'staff')
-          .orderBy('displayName')
           .get();
 
       return snapshot.docs
@@ -288,7 +292,7 @@ class AuthService {
           .toList();
     } catch (e, stack) {
       AppLogger.error(_tag, 'Failed to fetch staff list', e, stack);
-      throw 'Failed to load staff members. Please check your connection.';
+      rethrow;
     }
   }
 
