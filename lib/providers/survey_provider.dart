@@ -258,6 +258,7 @@ class SurveyProvider extends ChangeNotifier {
     String? aadhaarNumber,
     String? farmerName,
     String? village,
+    String? excludeSurveyId,
   }) async {
     try {
       return await DatabaseService.instance.findDuplicateFarmers(
@@ -265,6 +266,7 @@ class SurveyProvider extends ChangeNotifier {
         aadhaarNumber: aadhaarNumber,
         farmerName: farmerName,
         village: village,
+        excludeSurveyId: excludeSurveyId,
       );
     } catch (e) {
       AppLogger.error(_tag, 'Duplicate check failed: $e');

@@ -718,11 +718,15 @@ class DatabaseService {
 
   /// Searches the farmer index for potential duplicates using mobile number,
   /// Aadhaar, farmer name + village as criteria (OR priority).
+  ///
+  /// [excludeSurveyId] omits the survey currently being edited so a draft does
+  /// not match its own index entry (a self-match, not a true duplicate).
   Future<List<Map<String, dynamic>>> findDuplicateFarmers(
     String mobileNumber, {
     String? aadhaarNumber,
     String? farmerName,
     String? village,
+    String? excludeSurveyId,
   }) async {
     try {
       final db = await _db;
@@ -743,8 +747,14 @@ class DatabaseService {
         args.addAll([farmerName, village]);
       }
 
+      var where = orClauses.join(' OR ');
+      if (excludeSurveyId != null && excludeSurveyId.isNotEmpty) {
+        where = '($where) AND surveyId != ?';
+        args.add(excludeSurveyId);
+      }
+
       final results = await db.rawQuery(
-        'SELECT * FROM farmer_index WHERE ${orClauses.join(' OR ')}',
+        'SELECT * FROM farmer_index WHERE $where',
         args,
       );
       return results;

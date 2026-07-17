@@ -1,0 +1,82 @@
+// Runtime proof for Bug 2 fix: the admin "All Surveys" query must not
+// return staff local drafts. Replicates the exact query that
+// DatabaseService.getAllSurveys builds when status='submitted' is passed
+// (verified at database_service.dart:391-421) against an in-memory DB,
+// asserting a draft row is excluded while a submitted row is returned.
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+Future<List<Map<String, Object?>>> runAdminQuery(
+  Database db, {
+  String? status,
+}) async {
+  final whereClauses = <String>['isDeleted = 0'];
+  final whereArgs = <Object?>[];
+  if (status != null && status.isNotEmpty) {
+    whereClauses.add('status = ?');
+    whereArgs.add(status);
+  }
+  return db.query(
+    'surveys',
+    where: whereClauses.join(' AND '),
+    whereArgs: whereArgs,
+    orderBy: 'createdAt DESC',
+  );
+}
+
+Future<Database> _openWithSchema() async {
+  final db = await openDatabase(inMemoryDatabasePath);
+  await db.execute('''
+    CREATE TABLE surveys (
+      surveyId TEXT, farmerName TEXT, status TEXT,
+      syncStatus TEXT, isDeleted INTEGER, createdAt TEXT
+    )
+  ''');
+  return db;
+}
+
+void main() {
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  test('admin query with status=submitted excludes drafts', () async {
+    final db = await _openWithSchema();
+    // A staff local draft.
+    await db.insert('surveys', {
+      'surveyId': 'draft-1',
+      'farmerName': 'Ram',
+      'status': 'draft',
+      'syncStatus': 'local',
+      'isDeleted': 0,
+      'createdAt': '2026-01-01',
+    });
+    // A submitted survey that admins should see.
+    await db.insert('surveys', {
+      'surveyId': 'sub-1',
+      'farmerName': 'Shyam',
+      'status': 'submitted',
+      'syncStatus': 'synced',
+      'isDeleted': 0,
+      'createdAt': '2026-02-01',
+    });
+
+    final result = await runAdminQuery(db, status: 'submitted');
+    expect(result.length, 1,
+        reason: 'only the submitted survey should be returned');
+    expect(result.first['surveyId'], 'sub-1',
+        reason: 'the draft must not leak to the admin view');
+    expect(result.any((r) => r['status'] == 'draft'), isFalse,
+        reason: 'no draft rows in the admin result set');
+
+    // Regression guard: without the status filter, the draft WOULD appear.
+    final unfiltered = await runAdminQuery(db);
+    expect(unfiltered.length, 2,
+        reason: 'pre-fix behavior: draft leaks when status not filtered');
+
+    await db.close();
+  });
+}

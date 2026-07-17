@@ -285,12 +285,14 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
       return;
     }
 
-    // Check for duplicates
+    // Check for duplicates. When editing an existing draft, exclude its own
+    // surveyId so the draft does not match its own farmer-index entry.
     final duplicates = await context.read<SurveyProvider>().checkDuplicates(
       _mobileCtrl.text.trim(),
       aadhaarNumber: _aadhaarCtrl.text.trim(),
       farmerName: _farmerNameCtrl.text.trim(),
       village: _villageCtrl.text.trim(),
+      excludeSurveyId: widget.isEditing ? _surveyId : null,
     );
 
     if (duplicates.isNotEmpty && mounted) {

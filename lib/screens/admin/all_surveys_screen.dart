@@ -29,7 +29,11 @@ class _AllSurveysScreenState extends State<AllSurveysScreen> {
   }
 
   void _loadSurveys({String? searchQuery}) {
-    context.read<SurveyProvider>().loadAllSurveys(searchQuery: searchQuery);
+    // Admins see only submitted/synced surveys. Local drafts are private to
+    // the creating staff member and must not surface in All Surveys.
+    context
+        .read<SurveyProvider>()
+        .loadAllSurveys(searchQuery: searchQuery, status: 'submitted');
   }
 
   @override
