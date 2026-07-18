@@ -63,13 +63,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
         child: Column(
           children: [
             ConnectivityBanner(isConnected: connectivity.isConnected),
-            _SyncStatusBlock(failedCount: stats['failedSync'] ?? 0),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async => _loadData(),
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    _SyncStatusBlock(
+                      failedCount: stats['failedSync'] ?? 0,
+                      pendingCount: stats['pendingSync'] ?? 0,
+                    ),
+                    const SizedBox(height: 16),
                     // Header
                     Row(
                       children: [
@@ -260,17 +264,33 @@ class _AdminActionTile extends StatelessWidget {
 /// uploads as an exception state rather than as a KPI in the stat grid.
 class _SyncStatusBlock extends StatelessWidget {
   final int failedCount;
+  final int pendingCount;
 
-  const _SyncStatusBlock({required this.failedCount});
+  const _SyncStatusBlock({
+    required this.failedCount,
+    required this.pendingCount,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasFailures = failedCount > 0;
-    final color =
-        hasFailures ? Colors.red.shade600 : Colors.green.shade600;
+    final String message;
+    final Color color;
+    final IconData icon;
+    if (failedCount > 0) {
+      message = '$failedCount surveys failed to sync.';
+      color = Colors.red.shade600;
+      icon = Icons.cloud_off;
+    } else if (pendingCount > 0) {
+      message = '$pendingCount surveys waiting to sync.';
+      color = Colors.orange.shade700;
+      icon = Icons.cloud_upload;
+    } else {
+      message = 'All surveys are synced.';
+      color = Colors.green.shade600;
+      icon = Icons.cloud_done;
+    }
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
@@ -279,16 +299,11 @@ class _SyncStatusBlock extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(
-            hasFailures ? Icons.cloud_off : Icons.cloud_done,
-            color: color,
-          ),
+          Icon(icon, color: color),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              hasFailures
-                  ? '$failedCount surveys failed to sync.'
-                  : 'All surveys are synced.',
+              message,
               style: theme.textTheme.bodyMedium
                   ?.copyWith(fontWeight: FontWeight.w600, color: color),
             ),
