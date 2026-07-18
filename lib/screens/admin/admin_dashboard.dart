@@ -137,6 +137,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           icon: Icons.calendar_month,
                           color: Colors.purple.shade600,
                         ),
+                        StatCard(
+                          label: 'Failed Sync',
+                          value: '${stats['failedSync'] ?? 0}',
+                          icon: Icons.cloud_off,
+                          color: (stats['failedSync'] ?? 0) > 0
+                              ? Colors.red.shade600
+                              : Colors.green.shade600,
+                        ),
                       ],
                     ),
                     const SizedBox(height: 24),

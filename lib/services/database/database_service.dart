@@ -914,6 +914,11 @@ class DatabaseService {
           )) ??
           0;
 
+      final failedSync = Sqflite.firstIntValue(await db.rawQuery(
+            "SELECT COUNT(*) FROM surveys WHERE syncStatus = 'failed' AND isDeleted = 0",
+          )) ??
+          0;
+
       final todayCount = Sqflite.firstIntValue(await db.rawQuery(
             "SELECT COUNT(*) FROM surveys WHERE createdAt LIKE ? AND status = 'submitted' AND isDeleted = 0",
             ['$todayStr%'],
@@ -947,6 +952,7 @@ class DatabaseService {
         'submitted': submitted,
         'synced': synced,
         'pendingSync': pendingSync,
+        'failedSync': failedSync,
         'todayCount': todayCount,
         'weekCount': weekCount,
         'monthCount': monthCount,
@@ -961,6 +967,7 @@ class DatabaseService {
         'submitted': 0,
         'synced': 0,
         'pendingSync': 0,
+        'failedSync': 0,
         'todayCount': 0,
         'weekCount': 0,
         'monthCount': 0,
