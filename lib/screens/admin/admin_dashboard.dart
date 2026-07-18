@@ -63,6 +63,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         child: Column(
           children: [
             ConnectivityBanner(isConnected: connectivity.isConnected),
+            _SyncStatusBlock(failedCount: stats['failedSync'] ?? 0),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async => _loadData(),
@@ -136,14 +137,6 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           value: '${stats['monthCount'] ?? 0}',
                           icon: Icons.calendar_month,
                           color: Colors.purple.shade600,
-                        ),
-                        StatCard(
-                          label: 'Failed Sync',
-                          value: '${stats['failedSync'] ?? 0}',
-                          icon: Icons.cloud_off,
-                          color: (stats['failedSync'] ?? 0) > 0
-                              ? Colors.red.shade600
-                              : Colors.green.shade600,
                         ),
                       ],
                     ),
@@ -258,6 +251,49 @@ class _AdminActionTile extends StatelessWidget {
         trailing: Icon(Icons.chevron_right,
             color: theme.colorScheme.onSurfaceVariant),
         onTap: onTap,
+      ),
+    );
+  }
+}
+
+/// Sync status banner beneath the connectivity banner. Surfaces failed
+/// uploads as an exception state rather than as a KPI in the stat grid.
+class _SyncStatusBlock extends StatelessWidget {
+  final int failedCount;
+
+  const _SyncStatusBlock({required this.failedCount});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hasFailures = failedCount > 0;
+    final color =
+        hasFailures ? Colors.red.shade600 : Colors.green.shade600;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            hasFailures ? Icons.cloud_off : Icons.cloud_done,
+            color: color,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              hasFailures
+                  ? '$failedCount surveys failed to sync.'
+                  : 'All surveys are synced.',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(fontWeight: FontWeight.w600, color: color),
+            ),
+          ),
+        ],
       ),
     );
   }
