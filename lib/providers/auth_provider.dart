@@ -90,6 +90,26 @@ class AuthProvider extends ChangeNotifier {
       AppLogger.error(_tag, 'Failed to load user profile: $e');
       // Try cached profile as last resort
       _currentUser = await AuthService.instance.getCachedUserProfile();
+      // If cache also fails but Firebase Auth still has a session (e.g. first
+      // launch after install where no sync has run yet), build a minimal
+      // profile from the Firebase user so the user reaches a dashboard
+      // instead of getting sent to the login screen.
+      if (_currentUser == null) {
+        final firebaseUser = AuthService.instance.currentUser;
+        if (firebaseUser != null) {
+          final now = DateTime.now();
+          _currentUser = UserModel(
+            uid: firebaseUser.uid,
+            email: firebaseUser.email ?? '',
+            displayName: firebaseUser.displayName ?? firebaseUser.email ?? 'User',
+            role: 'staff',
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
+          );
+          AppLogger.info(_tag, 'Created minimal profile from Firebase user as fallback');
+        }
+      }
     }
 
     _isLoading = false;

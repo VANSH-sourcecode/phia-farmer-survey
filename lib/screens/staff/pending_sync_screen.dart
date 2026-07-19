@@ -15,6 +15,10 @@ class PendingSyncScreen extends StatefulWidget {
 }
 
 class _PendingSyncScreenState extends State<PendingSyncScreen> {
+  /// Tracks the last sync timestamp so we can refresh the pending list
+  /// when a background sync completes without user interaction.
+  String? _lastSyncKey;
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +35,18 @@ class _PendingSyncScreenState extends State<PendingSyncScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<SurveyProvider>();
     final syncProvider = context.watch<SyncProvider>();
+
+    // Refresh pending list when a background sync completes. The key
+    // changes whenever SyncProvider finishes a sync cycle, which triggers
+    // a controlled reload without polling or manual refresh.
+    final syncKey = '${syncProvider.lastSyncTime}';
+    if (syncKey != _lastSyncKey) {
+      _lastSyncKey = syncKey;
+      // Schedule outside the build cycle to avoid rebuilding during build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadPending();
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(

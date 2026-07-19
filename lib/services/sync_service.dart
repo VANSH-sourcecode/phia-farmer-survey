@@ -168,7 +168,11 @@ class SyncService {
 
   Future<void> _uploadPendingSurveys() async {
     final dbService = DatabaseService.instance;
-    final surveys = await dbService.getSurveysToSync();
+    if (_currentUserId == null) {
+      AppLogger.warning(_tag, 'Cannot upload surveys — no current user');
+      return;
+    }
+    final surveys = await dbService.getSurveysToSync(_currentUserId!);
 
     if (surveys.isEmpty) {
       AppLogger.debug(_tag, 'No surveys to upload');
@@ -421,11 +425,14 @@ class SyncService {
 
   /// Resets all failed surveys back to pending and triggers a full sync.
   Future<void> manualSync() async {
+    if (_currentUserId == null) return;
+
     try {
       final db = await DatabaseHelper.instance.database;
       await db.rawUpdate(
         "UPDATE surveys SET syncStatus = 'pending', lastSyncError = NULL "
-        "WHERE syncStatus = 'failed' AND isDeleted = 0",
+        "WHERE syncStatus = 'failed' AND isDeleted = 0 AND createdBy = ?",
+        [_currentUserId],
       );
     AppLogger.info(_tag, 'Manual sync triggered - failed surveys reset to pending',
       );
@@ -456,6 +463,10 @@ class SyncService {
 
   /// Retries uploading a single survey if it is still in a retryable state.
   Future<void> _retrySingleSurvey(String surveyId) async {
+    if (_isSyncing) {
+      AppLogger.debug(_tag, 'Retry skipped for ${surveyId} — full sync in progress');
+      return;
+    }
     if (!ConnectivityService.instance.isConnected) {
     AppLogger.debug(_tag, 'Retry skipped for ${surveyId} - device offline',
       );

@@ -23,9 +23,8 @@ class AppRoutes {
   static const String staffManagement = '/admin/staff';
   static const String addStaff = '/admin/staff/add';
   static const String editStaff = '/admin/staff/edit';
-  static const String mapView = '/admin/map';
-  static const String exportData = '/admin/export';
   static const String mapViewScreen = '/admin/map-view';
+  static const String exportData = '/admin/export';
   static const String recycleBin = '/admin/recycle-bin';
   static const String auditLog = '/admin/audit-log';
   static const String adminProfile = '/admin/profile';

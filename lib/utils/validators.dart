@@ -51,6 +51,7 @@ class Validators {
   }
 
   /// Validates a name field: minimum 2 characters, letters and spaces only.
+  /// Supports Unicode scripts (Devanagari, Gurmukhi, etc.) for Indian names.
   static String? validateName(String? value, String fieldName) {
     if (value == null || value.trim().isEmpty) {
       return '$fieldName is required';
@@ -59,7 +60,7 @@ class Validators {
     if (trimmed.length < 2) {
       return '$fieldName must be at least 2 characters';
     }
-    if (!RegExp(r'^[a-zA-Z\s]+$').hasMatch(trimmed)) {
+    if (!RegExp(r'^[\p{L}\s]+$', unicode: true).hasMatch(trimmed)) {
       return '$fieldName can only contain letters and spaces';
     }
     return null;

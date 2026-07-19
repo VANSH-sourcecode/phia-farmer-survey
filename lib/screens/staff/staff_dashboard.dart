@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/config/routes.dart';
 import 'package:phia_farmer_survey/config/theme/app_colors.dart';
+import 'package:phia_farmer_survey/core/widgets/app_card.dart';
+import 'package:phia_farmer_survey/core/widgets/section_header.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
 import 'package:phia_farmer_survey/providers/survey_provider.dart';
 import 'package:phia_farmer_survey/providers/sync_provider.dart';
@@ -13,7 +15,7 @@ import 'package:phia_farmer_survey/utils/formatters.dart';
 
 /// Staff member's main dashboard.
 ///
-/// Displays sync status, survey counts, and quick-action buttons
+/// Displays sync status, survey counts, and quick-action tiles
 /// for field data collection.
 class StaffDashboard extends StatefulWidget {
   const StaffDashboard({super.key});
@@ -44,7 +46,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
       message: 'Are you sure you want to sign out?',
       confirmLabel: 'Sign Out',
       icon: Icons.logout,
-      confirmColor: Colors.red.shade600,
+      confirmColor: Theme.of(context).colorScheme.error,
     );
     if (!confirmed || !mounted) return;
     await context.read<AuthProvider>().signOut();
@@ -63,7 +65,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
     final syncProvider = context.watch<SyncProvider>();
     final connectivityProvider = context.watch<ConnectivityProvider>();
     final theme = Theme.of(context);
-    final stats = surveyProvider.dashboardStats;
+    final stats = surveyProvider.staffDashboardStats;
 
     return Scaffold(
       body: SafeArea(
@@ -79,18 +81,21 @@ class _StaffDashboardState extends State<StaffDashboard> {
                     // Welcome header
                     Row(
                       children: [
-                        CircleAvatar(
-                          radius: 24,
-                          backgroundColor: AppColors.primaryGreen.withOpacity(0.1),
-                          child: Text(
-                            (authProvider.displayName.isNotEmpty
-                                    ? authProvider.displayName[0]
-                                    : 'S')
-                                .toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryGreen,
+                        Semantics(
+                          label: authProvider.displayName,
+                          child: CircleAvatar(
+                            radius: 24,
+                            backgroundColor:
+                                theme.colorScheme.primaryContainer,
+                            child: Text(
+                              (authProvider.displayName.isNotEmpty
+                                      ? authProvider.displayName[0]
+                                      : 'S')
+                                  .toUpperCase(),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onPrimaryContainer,
+                              ),
                             ),
                           ),
                         ),
@@ -131,7 +136,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                       children: [
                         StatCard(
                           label: 'Total Surveys',
-                          value: '${stats['total'] ?? 0}',
+                          value: '${stats.total}',
                           icon: Icons.assignment_outlined,
                           color: AppColors.primaryGreen,
                           onTap: () => Navigator.pushNamed(
@@ -141,7 +146,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                         ),
                         StatCard(
                           label: 'Drafts',
-                          value: '${stats['drafts'] ?? 0}',
+                          value: '${stats.drafts}',
                           icon: Icons.edit_note,
                           color: AppColors.draftColor,
                           onTap: () => Navigator.pushNamed(
@@ -151,7 +156,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                         ),
                         StatCard(
                           label: 'Pending Sync',
-                          value: '${stats['pendingSync'] ?? 0}',
+                          value: '${stats.pendingSync}',
                           icon: Icons.cloud_upload_outlined,
                           color: AppColors.pendingColor,
                           onTap: () => Navigator.pushNamed(
@@ -161,7 +166,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                         ),
                         StatCard(
                           label: 'Synced',
-                          value: '${stats['synced'] ?? 0}',
+                          value: '${stats.synced}',
                           icon: Icons.cloud_done,
                           color: AppColors.syncedColor,
                         ),
@@ -169,75 +174,72 @@ class _StaffDashboardState extends State<StaffDashboard> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Sync info row
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Icon(
-                              connectivityProvider.isConnected
-                                  ? Icons.wifi
-                                  : Icons.wifi_off,
-                              color: connectivityProvider.isConnected
-                                  ? Colors.green
-                                  : Colors.red,
-                              size: 20,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
+                    // Sync info card
+                    AppCard(
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Icon(
+                            connectivityProvider.isConnected
+                                ? Icons.wifi
+                                : Icons.wifi_off,
+                            color: connectivityProvider.isConnected
+                                ? AppColors.syncedColor
+                                : theme.colorScheme.error,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  connectivityProvider.isConnected
+                                      ? 'Online'
+                                      : 'Offline',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (syncProvider.lastSyncTime != null)
                                   Text(
-                                    connectivityProvider.isConnected
-                                        ? 'Online'
-                                        : 'Offline',
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                                    'Last sync: ${AppFormatters.timeAgo(syncProvider.lastSyncTime!)}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
-                                  if (syncProvider.lastSyncTime != null)
-                                    Text(
-                                      'Last sync: ${AppFormatters.timeAgo(syncProvider.lastSyncTime!)}',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: theme.colorScheme.onSurfaceVariant,
-                                      ),
+                              ],
+                            ),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: syncProvider.isSyncing
+                                ? null
+                                : () => syncProvider.triggerManualSync(),
+                            icon: syncProvider.isSyncing
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                     ),
-                                ],
-                              ),
+                                  )
+                                : const Icon(Icons.sync, size: 18),
+                            label: Text(
+                              syncProvider.isSyncing
+                                  ? 'Syncing...'
+                                  : 'Sync Now',
                             ),
-                            OutlinedButton.icon(
-                              onPressed: syncProvider.isSyncing
-                                  ? null
-                                  : () => syncProvider.triggerManualSync(),
-                              icon: syncProvider.isSyncing
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.sync, size: 18),
-                              label: Text(
-                                syncProvider.isSyncing ? 'Syncing...' : 'Sync Now',
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 24),
 
                     // Quick actions
-                    Text(
-                      'Quick Actions',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
+                    const SectionHeader(
+                      title: 'Quick Actions',
                     ),
-                    const SizedBox(height: 12),
                     _ActionTile(
                       icon: Icons.assignment_outlined,
                       title: 'My Surveys',
@@ -270,7 +272,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                       icon: Icons.logout,
                       title: 'Sign Out',
                       subtitle: 'Sign out of your account',
-                      color: Colors.red,
+                      color: theme.colorScheme.error,
                       onTap: _handleLogout,
                     ),
                   ],
@@ -299,6 +301,8 @@ class _SyncStatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     if (syncProvider.isSyncing) {
       return Chip(
         avatar: const SizedBox(
@@ -306,23 +310,37 @@ class _SyncStatusChip extends StatelessWidget {
           height: 14,
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
-        label: const Text('Syncing', style: TextStyle(fontSize: 11)),
-        backgroundColor: Colors.blue.withOpacity(0.1),
-        side: BorderSide(color: Colors.blue.withOpacity(0.3)),
+        label: Text(
+          'Syncing',
+          style: theme.textTheme.labelSmall,
+        ),
+        backgroundColor: theme.colorScheme.primaryContainer,
+        side: BorderSide(
+          color: theme.colorScheme.outline.withValues(alpha: 0.3),
+        ),
         padding: EdgeInsets.zero,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
       );
     }
     if (syncProvider.hasPendingSurveys) {
       return Chip(
-        avatar: Icon(Icons.cloud_upload_outlined,
-            size: 14, color: Colors.orange.shade700),
-        label: Text('${syncProvider.pendingCount} pending',
-            style: const TextStyle(fontSize: 11)),
-        backgroundColor: Colors.orange.withOpacity(0.1),
-        side: BorderSide(color: Colors.orange.withOpacity(0.3)),
+        avatar: const Icon(
+          Icons.cloud_upload_outlined,
+          size: 14,
+          color: AppColors.pendingColor,
+        ),
+        label: Text(
+          '${syncProvider.pendingCount} pending',
+          style: theme.textTheme.labelSmall,
+        ),
+        backgroundColor: AppColors.pendingColor.withValues(alpha: 0.1),
+        side: BorderSide(
+          color: AppColors.pendingColor.withValues(alpha: 0.3),
+        ),
         padding: EdgeInsets.zero,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
       );
     }
     return const SizedBox.shrink();
@@ -349,26 +367,33 @@ class _ActionTile extends StatelessWidget {
     final theme = Theme.of(context);
     final tileColor = color ?? theme.colorScheme.primary;
 
-    return Card(
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: tileColor.withOpacity(0.1),
+            color: tileColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Icon(icon, color: tileColor, size: 24),
         ),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(
+          title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         subtitle: Text(
           subtitle,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        trailing: Icon(Icons.chevron_right,
-            color: theme.colorScheme.onSurfaceVariant),
+        trailing: Icon(
+          Icons.chevron_right,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
         onTap: onTap,
       ),
     );

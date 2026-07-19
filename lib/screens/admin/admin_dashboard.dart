@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/config/routes.dart';
 import 'package:phia_farmer_survey/config/theme/app_colors.dart';
+import 'package:phia_farmer_survey/core/widgets/app_card.dart';
+import 'package:phia_farmer_survey/core/widgets/section_header.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
 import 'package:phia_farmer_survey/providers/survey_provider.dart';
 import 'package:phia_farmer_survey/providers/sync_provider.dart';
@@ -40,7 +42,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       message: 'Are you sure you want to sign out?',
       confirmLabel: 'Sign Out',
       icon: Icons.logout,
-      confirmColor: Colors.red.shade600,
+      confirmColor: Theme.of(context).colorScheme.error,
     );
     if (!confirmed || !mounted) return;
     await context.read<AuthProvider>().signOut();
@@ -56,7 +58,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     final survey = context.watch<SurveyProvider>();
     final connectivity = context.watch<ConnectivityProvider>();
     final theme = Theme.of(context);
-    final stats = survey.dashboardStats;
+    final stats = survey.adminDashboardStats;
 
     return Scaffold(
       body: SafeArea(
@@ -70,40 +72,43 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   padding: const EdgeInsets.all(16),
                   children: [
                     _SyncStatusBlock(
-                      failedCount: stats['failedSync'] ?? 0,
-                      pendingCount: stats['pendingSync'] ?? 0,
+                      failedCount: stats.failedSync,
+                      pendingCount: stats.pendingSync,
                     ),
                     const SizedBox(height: 16),
                     // Header
-                    Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 24,
-                          backgroundColor:
-                              AppColors.primaryGreenDark.withOpacity(0.15),
-                          child: const Icon(Icons.admin_panel_settings,
-                              color: AppColors.primaryGreenDark),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Admin Dashboard',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme
-                                          .colorScheme.onSurfaceVariant)),
-                              Text(auth.displayName,
-                                  style: theme.textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.bold)),
-                            ],
+                    Semantics(
+                      label: auth.displayName,
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor:
+                                theme.colorScheme.primaryContainer,
+                            child: Icon(Icons.admin_panel_settings,
+                                color: theme.colorScheme.onPrimaryContainer),
                           ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.logout),
-                          onPressed: _handleLogout,
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Admin Dashboard',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme
+                                            .colorScheme.onSurfaceVariant)),
+                                Text(auth.displayName,
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.logout),
+                            onPressed: _handleLogout,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 24),
 
@@ -118,7 +123,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       children: [
                         StatCard(
                           label: 'Total Surveys',
-                          value: '${stats['total'] ?? 0}',
+                          value: '${stats.total}',
                           icon: Icons.assignment,
                           color: AppColors.primaryGreen,
                           onTap: () => Navigator.pushNamed(
@@ -126,19 +131,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         ),
                         StatCard(
                           label: 'Today',
-                          value: '${stats['todayCount'] ?? 0}',
+                          value: '${stats.todayCount}',
                           icon: Icons.today,
                           color: Colors.blue.shade600,
                         ),
                         StatCard(
                           label: 'This Week',
-                          value: '${stats['weekCount'] ?? 0}',
+                          value: '${stats.weekCount}',
                           icon: Icons.date_range,
                           color: Colors.orange.shade700,
                         ),
                         StatCard(
                           label: 'This Month',
-                          value: '${stats['monthCount'] ?? 0}',
+                          value: '${stats.monthCount}',
                           icon: Icons.calendar_month,
                           color: Colors.purple.shade600,
                         ),
@@ -147,9 +152,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     const SizedBox(height: 24),
 
                     // Management actions
-                    Text('Management',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w600)),
+                    const SectionHeader(title: 'Management'),
                     const SizedBox(height: 12),
 
                     _AdminActionTile(
@@ -236,24 +239,35 @@ class _AdminActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
+    final tileColor = theme.colorScheme.primary;
+
+    return AppCard(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppColors.primaryGreen.withOpacity(0.1),
+            color: tileColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(icon, color: AppColors.primaryGreen),
+          child: Icon(icon, color: tileColor, size: 24),
         ),
-        title:
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(subtitle,
-            style: theme.textTheme.bodySmall
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        trailing: Icon(Icons.chevron_right,
-            color: theme.colorScheme.onSurfaceVariant),
+        title: Text(
+          title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        trailing: Icon(
+          Icons.chevron_right,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
         onTap: onTap,
       ),
     );
@@ -279,15 +293,15 @@ class _SyncStatusBlock extends StatelessWidget {
     final IconData icon;
     if (failedCount > 0) {
       message = '$failedCount surveys failed to sync.';
-      color = Colors.red.shade600;
+      color = theme.colorScheme.error;
       icon = Icons.cloud_off;
     } else if (pendingCount > 0) {
       message = '$pendingCount surveys waiting to sync.';
-      color = Colors.orange.shade700;
+      color = AppColors.pendingColor;
       icon = Icons.cloud_upload;
     } else {
       message = 'All surveys are synced.';
-      color = Colors.green.shade600;
+      color = AppColors.syncedColor;
       icon = Icons.cloud_done;
     }
     return Container(

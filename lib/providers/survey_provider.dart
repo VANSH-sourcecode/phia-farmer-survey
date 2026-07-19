@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:phia_farmer_survey/models/admin_dashboard_stats.dart';
+import 'package:phia_farmer_survey/models/staff_dashboard_stats.dart';
 import 'package:phia_farmer_survey/models/survey_model.dart';
 import 'package:phia_farmer_survey/services/database/database_service.dart';
 import 'package:phia_farmer_survey/services/sync_service.dart';
@@ -17,7 +19,8 @@ class SurveyProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   Map<String, int> _syncCounts = {};
-  Map<String, dynamic> _dashboardStats = {};
+  StaffDashboardStats? _staffDashboardStats;
+  AdminDashboardStats? _adminDashboardStats;
 
   /// All surveys for the current view.
   List<SurveyModel> get surveys => _surveys;
@@ -37,8 +40,13 @@ class SurveyProvider extends ChangeNotifier {
   /// Sync status counts: {'local': n, 'pending': n, 'synced': n, 'failed': n}.
   Map<String, int> get syncCounts => _syncCounts;
 
-  /// Dashboard statistics map.
-  Map<String, dynamic> get dashboardStats => _dashboardStats;
+  /// Staff dashboard statistics.
+  StaffDashboardStats get staffDashboardStats =>
+      _staffDashboardStats ?? const StaffDashboardStats();
+
+  /// Admin dashboard statistics.
+  AdminDashboardStats get adminDashboardStats =>
+      _adminDashboardStats ?? const AdminDashboardStats();
 
   /// Loads surveys for a specific user with optional filters.
   Future<void> loadSurveys(
@@ -144,7 +152,7 @@ class SurveyProvider extends ChangeNotifier {
   /// Loads staff dashboard statistics.
   Future<void> loadDashboardStats(String userId) async {
     try {
-      _dashboardStats =
+      _staffDashboardStats =
           await DatabaseService.instance.getStaffDashboardStats(userId);
       _syncCounts =
           await DatabaseService.instance.getSyncStatusCounts(userId);
@@ -157,7 +165,7 @@ class SurveyProvider extends ChangeNotifier {
   /// Loads admin dashboard statistics.
   Future<void> loadAdminDashboardStats() async {
     try {
-      _dashboardStats =
+      _adminDashboardStats =
           await DatabaseService.instance.getAdminDashboardStats();
       notifyListeners();
     } catch (e) {

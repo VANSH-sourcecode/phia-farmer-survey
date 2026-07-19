@@ -1,199 +1,291 @@
 import 'package:flutter/material.dart';
-
 import 'app_colors.dart';
-import 'app_text_styles.dart';
+import 'app_radius.dart';
+import 'app_spacing.dart';
+import 'app_typography.dart';
 
-/// Provides light and dark [ThemeData] for the application.
+/// Defines the application's main theme.
+///
+/// This class configures the visual appearance of the entire app, bringing
+/// together the color scheme, typography, spacing, and component styles
+/// into a cohesive Material 3 design system.
 class AppTheme {
+  // This class is not meant to be instantiated.
   AppTheme._();
 
-  // ── Light Theme ──────────────────────────────────────────────────────
-  static ThemeData get lightTheme {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primaryGreen,
-      brightness: Brightness.light,
-    );
+  /// The light theme configuration for the application.
+  static final ThemeData lightTheme = ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.light,
+    colorScheme: AppColors.lightColorScheme,
+    textTheme: AppTypography.textTheme,
+    scaffoldBackgroundColor: AppColors.lightColorScheme.background,
 
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.lightBackground,
-      fontFamily: 'Inter',
+    // --- Component Themes ---
 
-      // AppBar
-      appBarTheme: AppBarTheme(
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
-        elevation: 0,
-        centerTitle: false,
-        titleTextStyle: AppTextStyles.titleLarge.copyWith(
-          color: AppColors.lightTextPrimary,
+    appBarTheme: AppBarTheme(
+      elevation: 0,
+      scrolledUnderElevation: 2.0,
+      shadowColor: AppColors.lightColorScheme.shadow.withOpacity(0.1),
+      backgroundColor: AppColors.lightColorScheme.background,
+      foregroundColor: AppColors.lightColorScheme.onSurface,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+    ),
+
+    cardTheme: CardThemeData(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.lgRadius,
+        side: BorderSide(
+          color: AppColors.lightColorScheme.outlineVariant.withOpacity(0.5),
         ),
       ),
+      color: AppColors.lightColorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+    ),
 
-      // Card
-      cardTheme: CardThemeData(
-        color: AppColors.lightCard,
-        elevation: 1,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.lightColorScheme.surfaceVariant.withOpacity(0.5),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
       ),
-
-      // Elevated Button
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
-          textStyle: AppTextStyles.labelLarge,
-        ),
+      border: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide.none,
       ),
-
-      // Input Decoration
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.lightSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        labelStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.lightTextSecondary,
-        ),
-        hintStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.lightTextHint,
+      enabledBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide(
+          color: AppColors.lightColorScheme.primary,
+          width: 2.0,
         ),
       ),
-
-      // FAB
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: colorScheme.primary,
-        foregroundColor: colorScheme.onPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+      errorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide(
+          color: AppColors.lightColorScheme.error,
+          width: 1.0,
         ),
       ),
-
-      // SnackBar
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide(
+          color: AppColors.lightColorScheme.error,
+          width: 2.0,
         ),
       ),
-    );
-  }
+    ),
 
-  // ── Dark Theme ───────────────────────────────────────────────────────
-  static ThemeData get darkTheme {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primaryGreen,
-      brightness: Brightness.dark,
-    );
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        textStyle: AppTypography.textTheme.labelLarge,
+      ),
+    ),
 
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.darkBackground,
-      fontFamily: 'Inter',
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        side: BorderSide(
+          color: AppColors.lightColorScheme.outline,
+          width: 1.5,
+        ),
+        textStyle: AppTypography.textTheme.labelLarge,
+      ),
+    ),
 
-      // AppBar
-      appBarTheme: AppBarTheme(
-        backgroundColor: colorScheme.surface,
-        foregroundColor: colorScheme.onSurface,
-        elevation: 0,
-        centerTitle: false,
-        titleTextStyle: AppTextStyles.titleLarge.copyWith(
-          color: AppColors.darkTextPrimary,
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        textStyle: AppTypography.textTheme.labelLarge,
+      ),
+    ),
+
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.mdRadius),
+      backgroundColor: AppColors.lightColorScheme.inverseSurface,
+      contentTextStyle: TextStyle(
+        color: AppColors.lightColorScheme.onInverseSurface,
+      ),
+      elevation: 4.0,
+    ),
+
+    dialogTheme: DialogThemeData(
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.lgRadius),
+      backgroundColor: AppColors.lightColorScheme.surface,
+      elevation: 8.0,
+    ),
+
+    bottomSheetTheme: BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(AppRadius.xl),
+          topRight: Radius.circular(AppRadius.xl),
         ),
       ),
+      backgroundColor: AppColors.lightColorScheme.surface,
+      modalBackgroundColor: AppColors.lightColorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+      elevation: 4.0,
+      modalElevation: 4.0,
+    ),
+  );
 
-      // Card
-      cardTheme: CardThemeData(
-        color: AppColors.darkCard,
-        elevation: 1,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      ),
+  /// The dark theme configuration for the application.
+  static final ThemeData darkTheme = ThemeData(
+    useMaterial3: true,
+    brightness: Brightness.dark,
+    colorScheme: AppColors.darkColorScheme,
+    textTheme: AppTypography.textTheme,
+    scaffoldBackgroundColor: AppColors.darkColorScheme.background,
 
-      // Elevated Button
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
-          textStyle: AppTextStyles.labelLarge,
-        ),
-      ),
+    // --- Component Themes ---
 
-      // Input Decoration
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.darkSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: colorScheme.error),
-        ),
-        labelStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.darkTextSecondary,
-        ),
-        hintStyle: AppTextStyles.bodyMedium.copyWith(
-          color: AppColors.darkTextHint,
+    appBarTheme: AppBarTheme(
+      elevation: 0,
+      scrolledUnderElevation: 2.0,
+      shadowColor: AppColors.darkColorScheme.shadow.withOpacity(0.1),
+      backgroundColor: AppColors.darkColorScheme.background,
+      foregroundColor: AppColors.darkColorScheme.onSurface,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+    ),
+
+    cardTheme: CardThemeData(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.lgRadius,
+        side: BorderSide(
+          color: AppColors.darkColorScheme.outlineVariant.withOpacity(0.5),
         ),
       ),
+      color: AppColors.darkColorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+    ),
 
-      // FAB
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: colorScheme.primary,
-        foregroundColor: colorScheme.onPrimary,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.darkColorScheme.surfaceVariant.withOpacity(0.5),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.md,
+      ),
+      border: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide.none,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide.none,
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide(
+          color: AppColors.darkColorScheme.primary,
+          width: 2.0,
         ),
       ),
-
-      // SnackBar
-      snackBarTheme: SnackBarThemeData(
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+      errorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide(
+          color: AppColors.darkColorScheme.error,
+          width: 1.0,
         ),
       ),
-    );
-  }
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: AppRadius.mdRadius,
+        borderSide: BorderSide(
+          color: AppColors.darkColorScheme.error,
+          width: 2.0,
+        ),
+      ),
+    ),
+
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        textStyle: AppTypography.textTheme.labelLarge,
+      ),
+    ),
+
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        side: BorderSide(
+          color: AppColors.darkColorScheme.outline,
+          width: 1.5,
+        ),
+        textStyle: AppTypography.textTheme.labelLarge,
+      ),
+    ),
+
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        textStyle: AppTypography.textTheme.labelLarge,
+      ),
+    ),
+
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.mdRadius),
+      backgroundColor: AppColors.darkColorScheme.inverseSurface,
+      contentTextStyle: TextStyle(
+        color: AppColors.darkColorScheme.onInverseSurface,
+      ),
+      elevation: 4.0,
+    ),
+
+    dialogTheme: DialogThemeData(
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.lgRadius),
+      backgroundColor: AppColors.darkColorScheme.surface,
+      elevation: 8.0,
+    ),
+
+    bottomSheetTheme: BottomSheetThemeData(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(AppRadius.xl),
+          topRight: Radius.circular(AppRadius.xl),
+        ),
+      ),
+      backgroundColor: AppColors.darkColorScheme.surface,
+      modalBackgroundColor: AppColors.darkColorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+      elevation: 4.0,
+      modalElevation: 4.0,
+    ),
+  );
 }

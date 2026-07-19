@@ -1,5 +1,6 @@
 import 'package:geolocator/geolocator.dart';
 import 'package:phia_farmer_survey/config/constants.dart';
+import 'package:phia_farmer_survey/models/gps_location.dart';
 import 'package:phia_farmer_survey/utils/logger.dart';
 
 /// Service for capturing GPS coordinates using the device's location hardware.
@@ -42,15 +43,12 @@ class GpsService {
 
   /// Captures the current GPS location.
   ///
-  /// Returns a map containing:
-  /// - `latitude`: The latitude coordinate
-  /// - `longitude`: The longitude coordinate
-  /// - `accuracy`: The accuracy of the reading in meters
-  /// - `isAccurate`: Whether the accuracy meets the minimum threshold
+  /// Returns a [GpsLocation] with coordinates, accuracy, and an accuracy
+  /// verdict against [AppConstants.minGpsAccuracyMeters].
   ///
   /// Throws descriptive error messages if location services are
   /// disabled, permission is denied, or capture times out.
-  Future<Map<String, dynamic>> captureLocation() async {
+  Future<GpsLocation> captureLocation() async {
     try {
       // Check if location services are enabled
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -90,12 +88,12 @@ class GpsService {
         '(accuracy: ${position.accuracy.toStringAsFixed(1)}m)',
       );
 
-      return {
-        'latitude': position.latitude,
-        'longitude': position.longitude,
-        'accuracy': position.accuracy,
-        'isAccurate': isAccurate,
-      };
+      return GpsLocation(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyMeters: position.accuracy,
+        isAccurate: isAccurate,
+      );
     } on LocationServiceDisabledException {
       throw 'Location services are disabled. Please enable GPS in your device settings.';
     } catch (e) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/config/routes.dart';
@@ -16,6 +17,7 @@ class MySurveysScreen extends StatefulWidget {
 
 class _MySurveysScreenState extends State<MySurveysScreen> {
   final _searchCtrl = TextEditingController();
+  Timer? _searchDebounce;
 
   @override
   void initState() {
@@ -25,6 +27,7 @@ class _MySurveysScreenState extends State<MySurveysScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -36,6 +39,19 @@ class _MySurveysScreenState extends State<MySurveysScreen> {
           userId,
           searchQuery: searchQuery,
         );
+  }
+
+  void _onSearchChanged(String query) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+      _loadSurveys(searchQuery: query);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchCtrl.clear();
+    _loadSurveys();
   }
 
   @override
@@ -63,14 +79,11 @@ class _MySurveysScreenState extends State<MySurveysScreen> {
                 suffixIcon: _searchCtrl.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          _loadSurveys();
-                        },
+                        onPressed: _clearSearch,
                       )
                     : null,
               ),
-              onChanged: (query) => _loadSurveys(searchQuery: query),
+              onChanged: _onSearchChanged,
             ),
           ),
         ),

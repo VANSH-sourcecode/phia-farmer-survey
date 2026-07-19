@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/config/constants.dart';
 import 'package:phia_farmer_survey/config/theme/app_colors.dart';
+import 'package:phia_farmer_survey/core/widgets/section_header.dart';
 import 'package:phia_farmer_survey/models/survey_model.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
 import 'package:phia_farmer_survey/providers/survey_provider.dart';
@@ -110,10 +111,10 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
     try {
       final location = await _gpsService.captureLocation();
       setState(() {
-        _latitude = location['latitude'] as double;
-        _longitude = location['longitude'] as double;
-        _gpsAccuracy = location['accuracy'] as double;
-        _gpsAccurate = location['isAccurate'] as bool;
+        _latitude = location.latitude;
+        _longitude = location.longitude;
+        _gpsAccuracy = location.accuracyMeters;
+        _gpsAccurate = location.isAccurate;
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -124,7 +125,7 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
                   : 'GPS captured with low accuracy (${_gpsAccuracy!.toStringAsFixed(1)}m)',
             ),
             backgroundColor:
-                _gpsAccurate ? Colors.green.shade700 : Colors.orange.shade700,
+                _gpsAccurate ? AppColors.success : AppColors.warning,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -134,7 +135,7 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString()),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -181,7 +182,7 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(e.toString()),
-            backgroundColor: Colors.red.shade700,
+            backgroundColor: AppColors.error,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -229,12 +230,19 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
   Future<void> _saveDraft() async {
     // Validate only required fields for draft (just farmer name)
     if (_farmerNameCtrl.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please enter at least the farmer name to save a draft'),
-          backgroundColor: Colors.orange.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
+      _showSnackBar(
+        'Please enter at least the farmer name to save a draft',
+        AppColors.warning,
+      );
+      return;
+    }
+
+    // Validate land area if provided — don't silently store 0.0.
+    final landAreaText = _landAreaCtrl.text.trim();
+    if (landAreaText.isNotEmpty && double.tryParse(landAreaText) == null) {
+      _showSnackBar(
+        'Please enter a valid number for land area',
+        AppColors.warning,
       );
       return;
     }
@@ -251,37 +259,19 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
 
     setState(() => _isLoading = false);
     if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Draft saved successfully'),
-          backgroundColor: Colors.green.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showSnackBar('Draft saved successfully', AppColors.success);
       Navigator.pop(context);
     }
   }
 
   Future<void> _submitSurvey() async {
     if (!_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please fill in all required fields'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showSnackBar('Please fill in all required fields', AppColors.warning);
       return;
     }
 
     if (_gender.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Please select gender'),
-          backgroundColor: Colors.red.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showSnackBar('Please select gender', AppColors.warning);
       return;
     }
 
@@ -334,15 +324,20 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
 
     setState(() => _isLoading = false);
     if (success && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Survey submitted successfully'),
-          backgroundColor: Colors.green.shade700,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      _showSnackBar('Survey submitted successfully', AppColors.success);
       Navigator.pop(context);
     }
+  }
+
+  void _showSnackBar(String message, Color color) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
@@ -369,7 +364,10 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               // Section: Farmer Information
-              _SectionHeader(title: 'Farmer Information', icon: Icons.person),
+              const SectionHeader(
+                title: 'Farmer Information',
+                leading: Icon(Icons.person),
+              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _farmerNameCtrl,
@@ -392,25 +390,57 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
               const SizedBox(height: 12),
 
               // Gender selection
-              Text(
-                'Gender *',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: AppConstants.genderOptions.map((g) {
-                  return ChoiceChip(
-                    label: Text(g),
-                    selected: _gender == g,
-                    onSelected: (selected) {
-                      setState(() => _gender = selected ? g : '');
-                    },
-                    selectedColor: AppColors.primaryGreen.withOpacity(0.2),
+              FormField<String>(
+                initialValue: _gender,
+                builder: (state) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Gender *',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: state.hasError
+                              ? theme.colorScheme.error
+                              : theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: AppConstants.genderOptions.map((g) {
+                          return ChoiceChip(
+                            label: Text(g),
+                            selected: _gender == g,
+                            onSelected: (selected) {
+                              setState(() {
+                                _gender = selected ? g : '';
+                                state.didChange(_gender);
+                              });
+                            },
+                            selectedColor:
+                                theme.colorScheme.primaryContainer,
+                          );
+                        }).toList(),
+                      ),
+                      if (state.hasError)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4, left: 12),
+                          child: Text(
+                            state.errorText ?? '',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
                   );
-                }).toList(),
+                },
+                validator: (v) {
+                  if (v == null || v.isEmpty) {
+                    return 'Please select a gender';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 12),
 
@@ -440,7 +470,10 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
               const SizedBox(height: 24),
 
               // Section: Location
-              _SectionHeader(title: 'Location Details', icon: Icons.location_on),
+              const SectionHeader(
+                title: 'Location Details',
+                leading: Icon(Icons.location_on),
+              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _villageCtrl,
@@ -507,7 +540,10 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
               const SizedBox(height: 24),
 
               // Section: Land Information
-              _SectionHeader(title: 'Land Information', icon: Icons.landscape),
+              const SectionHeader(
+                title: 'Land Information',
+                leading: Icon(Icons.landscape),
+              ),
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -551,7 +587,10 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
               const SizedBox(height: 24),
 
               // Section: GPS
-              _SectionHeader(title: 'GPS Location', icon: Icons.gps_fixed),
+              const SectionHeader(
+                title: 'GPS Location',
+                leading: Icon(Icons.gps_fixed),
+              ),
               const SizedBox(height: 12),
               Card(
                 child: Padding(
@@ -619,7 +658,10 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
               const SizedBox(height: 24),
 
               // Section: Photo
-              _SectionHeader(title: 'Farmer Photo', icon: Icons.camera_alt),
+              const SectionHeader(
+                title: 'Farmer Photo',
+                leading: Icon(Icons.camera_alt),
+              ),
               const SizedBox(height: 12),
               Card(
                 child: Padding(
@@ -663,7 +705,7 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
                               onPressed: () =>
                                   setState(() => _photoPath = null),
                               icon: const Icon(Icons.delete_outline,
-                                  color: Colors.red),
+                                  color: AppColors.error),
                             ),
                           ],
                         ],
@@ -675,7 +717,10 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
               const SizedBox(height: 24),
 
               // Section: Remarks
-              _SectionHeader(title: 'Remarks', icon: Icons.notes),
+              const SectionHeader(
+                title: 'Remarks',
+                leading: Icon(Icons.notes),
+              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _remarksCtrl,
@@ -694,9 +739,11 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _isLoading ? null : _submitSurvey,
                   icon: const Icon(Icons.send),
-                  label: const Text(
+                  label: Text(
                     'Submit Survey',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -705,30 +752,6 @@ class _NewSurveyScreenState extends State<NewSurveyScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final IconData icon;
-
-  const _SectionHeader({required this.title, required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: AppColors.primaryGreen),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: AppColors.primaryGreen,
-              ),
-        ),
-      ],
     );
   }
 }

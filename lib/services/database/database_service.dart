@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:phia_farmer_survey/services/database/database_helper.dart';
+import 'package:phia_farmer_survey/models/staff_dashboard_stats.dart';
+import 'package:phia_farmer_survey/models/admin_dashboard_stats.dart';
 import 'package:phia_farmer_survey/models/survey_model.dart';
 import 'package:phia_farmer_survey/models/user_model.dart';
 import 'package:phia_farmer_survey/utils/logger.dart';
@@ -200,15 +202,15 @@ class DatabaseService {
 
   /// Returns surveys eligible for synchronisation (submitted, not yet synced,
   /// and under the maximum retry threshold).
-  Future<List<SurveyModel>> getSurveysToSync() async {
+  Future<List<SurveyModel>> getSurveysToSync(String userId) async {
     try {
       final db = await _db;
       final results = await db.query(
         'surveys',
         where:
             "syncStatus IN ('pending','failed') AND status = 'submitted' "
-            'AND isDeleted = 0 AND syncAttempts < ?',
-        whereArgs: [AppConstants.syncRetryMaxAttempts],
+            'AND isDeleted = 0 AND syncAttempts < ? AND createdBy = ?',
+        whereArgs: [AppConstants.syncRetryMaxAttempts, userId],
         orderBy: 'createdAt ASC',
       );
       return results.map((row) => SurveyModel.fromMap(row)).toList();
@@ -808,7 +810,7 @@ class DatabaseService {
   // ===========================================================================
 
   /// Returns aggregated dashboard statistics for a staff user.
-  Future<Map<String, dynamic>> getStaffDashboardStats(String userId) async {
+  Future<StaffDashboardStats> getStaffDashboardStats(String userId) async {
     try {
       final db = await _db;
 
@@ -851,30 +853,23 @@ class DatabaseService {
           )) ??
           0;
 
-      return {
-        'total': total,
-        'drafts': drafts,
-        'submitted': submitted,
-        'synced': synced,
-        'pendingSync': pendingSync,
-        'todayCount': todayCount,
-      };
+      return StaffDashboardStats(
+        total: total,
+        drafts: drafts,
+        submitted: submitted,
+        synced: synced,
+        pendingSync: pendingSync,
+        todayCount: todayCount,
+      );
     } catch (e, stack) {
       AppLogger.error(_tag, 'Failed to get staff dashboard stats for $userId: $e\n$stack',
       );
-      return {
-        'total': 0,
-        'drafts': 0,
-        'submitted': 0,
-        'synced': 0,
-        'pendingSync': 0,
-        'todayCount': 0,
-      };
+      return const StaffDashboardStats();
     }
   }
 
   /// Returns aggregated dashboard statistics for an admin user.
-  Future<Map<String, dynamic>> getAdminDashboardStats() async {
+  Future<AdminDashboardStats> getAdminDashboardStats() async {
     try {
       final db = await _db;
       final now = DateTime.now();
@@ -947,33 +942,22 @@ class DatabaseService {
           )) ??
           0;
 
-      return {
-        'total': total,
-        'submitted': submitted,
-        'synced': synced,
-        'pendingSync': pendingSync,
-        'failedSync': failedSync,
-        'todayCount': todayCount,
-        'weekCount': weekCount,
-        'monthCount': monthCount,
-        'activeStaff': staffCount,
-        'totalVillages': villageCount,
-      };
+      return AdminDashboardStats(
+        total: total,
+        submitted: submitted,
+        synced: synced,
+        pendingSync: pendingSync,
+        failedSync: failedSync,
+        todayCount: todayCount,
+        weekCount: weekCount,
+        monthCount: monthCount,
+        activeStaff: staffCount,
+        totalVillages: villageCount,
+      );
     } catch (e, stack) {
       AppLogger.error(_tag, 'Failed to get admin dashboard stats: $e\n$stack',
       );
-      return {
-        'total': 0,
-        'submitted': 0,
-        'synced': 0,
-        'pendingSync': 0,
-        'failedSync': 0,
-        'todayCount': 0,
-        'weekCount': 0,
-        'monthCount': 0,
-        'activeStaff': 0,
-        'totalVillages': 0,
-      };
+      return const AdminDashboardStats();
     }
   }
 

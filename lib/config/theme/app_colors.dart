@@ -1,46 +1,58 @@
 import 'package:flutter/material.dart';
 
-/// Centralized color constants for the application theme.
+/// A class that holds all the color definitions for the PHIA Farmer Survey app.
+///
+/// This class uses a seed color to generate a Material 3 ColorScheme, ensuring
+/// a cohesive and modern color palette throughout the application. It also
+/// defines specific semantic colors for states like success, warning, error, and info.
 class AppColors {
+  // This class is not meant to be instantiated.
   AppColors._();
 
-  // ── Primary palette ──────────────────────────────────────────────────
-  static const Color primaryGreen = Color(0xFF2E7D32);
+  /// The seed color used to generate the Material 3 ColorScheme.
+  /// A deep forest green was chosen to reflect the agricultural theme.
+  static const Color seedColor = Color(0xFF1B5E20);
+
+  /// The complete Material 3 light color scheme generated from the [seedColor].
+  static final ColorScheme lightColorScheme = ColorScheme.fromSeed(
+    seedColor: seedColor,
+    brightness: Brightness.light,
+  );
+
+  /// The complete Material 3 dark color scheme generated from the [seedColor].
+  static final ColorScheme darkColorScheme = ColorScheme.fromSeed(
+    seedColor: seedColor,
+    brightness: Brightness.dark,
+  );
+
+  /// Core green brand colour, equivalent to [seedColor].
+  static const Color primaryGreen = Color(0xFF1B5E20);
+
+  /// Light variant of the brand green.
   static const Color primaryGreenLight = Color(0xFF4CAF50);
+
+  /// Dark variant of the brand green (same as [seedColor]).
   static const Color primaryGreenDark = Color(0xFF1B5E20);
-  static const Color accent = Color(0xFF66BB6A);
 
-  // ── Status colors ────────────────────────────────────────────────────
-  static const Color statusSynced = Color(0xFF2E7D32);
-  static const Color statusPending = Color(0xFFF57F17); // Amber 700-ish
-  static const Color statusFailed = Color(0xFFD32F2F); // Red 700
-  static const Color statusSyncing = Color(0xFF1E88E5); // Blue 600
-  static const Color statusDraft = Color(0xFF757575); // Grey 600
-
-  // ── Sync-status aliases used by dashboard StatCards ───────────────────
+  // ── Sync-status indicator colours ─────────────────────────────────────
+  /// Colour for draft-state indicators.
   static const Color draftColor = Color(0xFF757575); // Grey 600
+
+  /// Colour for pending-sync indicators.
   static const Color pendingColor = Color(0xFFF57F17); // Amber 700-ish
-  static const Color syncedColor = Color(0xFF2E7D32);
 
-  // ── Light theme surfaces ─────────────────────────────────────────────
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightBackground = Color(0xFFF5F5F5);
-  static const Color lightCard = Color(0xFFFFFFFF);
-  static const Color lightTextPrimary = Color(0xFF212121);
-  static const Color lightTextSecondary = Color(0xFF757575);
-  static const Color lightTextHint = Color(0xFFBDBDBD);
+  /// Colour for synced-state indicators.
+  static const Color syncedColor = Color(0xFF2E7D32); // Green 700
 
-  // ── Dark theme surfaces ──────────────────────────────────────────────
-  static const Color darkSurface = Color(0xFF1E1E1E);
-  static const Color darkBackground = Color(0xFF121212);
-  static const Color darkCard = Color(0xFF2C2C2C);
-  static const Color darkTextPrimary = Color(0xFFE0E0E0);
-  static const Color darkTextSecondary = Color(0xFF9E9E9E);
-  static const Color darkTextHint = Color(0xFF616161);
-
-  // ── Semantic colors ──────────────────────────────────────────────────
-  static const Color error = Color(0xFFD32F2F);
-  static const Color warning = Color(0xFFF57F17);
+  /// A semantic color to indicate a successful operation or state.
   static const Color success = Color(0xFF2E7D32);
-  static const Color info = Color(0xFF1E88E5);
+
+  /// A semantic color to indicate a warning or potential issue.
+  static const Color warning = Color(0xFFFFA000);
+
+  /// A semantic color to indicate an error or failure.
+  static const Color error = Color(0xFFD32F2F);
+
+  /// A semantic color for informational messages or highlights.
+  static const Color info = Color(0xFF1976D2);
 }
