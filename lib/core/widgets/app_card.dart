@@ -1,10 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:phia_farmer_survey/config/theme/app_animations.dart';
+import 'package:phia_farmer_survey/config/theme/app_elevations.dart';
 
-/// Single reusable card widget.
+/// Card elevation variant for the Terra design language.
+enum AppCardVariant {
+  /// Flat card with subtle border — default. Suitable for forms, settings.
+  outlined,
+
+  /// No border, no shadow — blends into the background. For dense layouts.
+  filled,
+
+  /// Lifted with shadow — for content that needs separation.
+  elevated,
+}
+
+/// Premium reusable card with press animation.
 ///
-/// Delegates visual styling (colors, elevation, shape) entirely to
-/// [ThemeData]'s [CardThemeData]. Controls only layout (padding, margin)
-/// and behaviour (tappable when [onTap] is provided).
+/// Delegates base styling to [CardTheme] and adds interactive animation
+/// when [onTap] is provided. Supports 3 elevation variants.
 ///
 /// Usage:
 /// ```dart
@@ -14,99 +27,133 @@ import 'package:flutter/material.dart';
 /// )
 ///
 /// AppCard(
+///   variant: AppCardVariant.elevated,
 ///   padding: const EdgeInsets.all(16),
-///   margin: const EdgeInsets.symmetric(vertical: 8),
-///   child: Column(children: [...]),
+///   child: Column(...),
 /// )
 /// ```
-class AppCard extends StatelessWidget {
+class AppCard extends StatefulWidget {
   const AppCard({
     super.key,
     required this.child,
     this.onTap,
+    this.variant = AppCardVariant.outlined,
     this.padding,
     this.margin,
     this.clipBehavior,
     this.semanticLabel,
   });
 
-  /// The primary content of the card.
   final Widget child;
-
-  /// Called when the card is tapped.
-  ///
-  /// When provided, the card becomes tappable with an ink splash effect.
-  /// When null, the card behaves as a static container.
   final VoidCallback? onTap;
-
-  /// Inner padding applied around [child] inside the card.
-  ///
-  /// Defaults to null (no added padding — content fills to the card's
-  /// own [CardThemeData] insets, if any).
+  final AppCardVariant variant;
   final EdgeInsetsGeometry? padding;
-
-  /// Outer margin applied around the card.
-  ///
-  /// Defaults to null (no margin).
   final EdgeInsetsGeometry? margin;
-
-  /// Clipping behaviour applied to the card.
-  ///
-  /// Defaults to [Clip.antiAlias] from the [CardThemeData], which clips
-  /// ink splashes and content to the card's rounded shape.
   final Clip? clipBehavior;
-
-  /// Semantic label for accessibility.
-  ///
-  /// Applied to a [Semantics] wrapper around the card.
   final String? semanticLabel;
 
   @override
+  State<AppCard> createState() => _AppCardState();
+}
+
+class _AppCardState extends State<AppCard>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _elevCtrl;
+  late Animation<double> _elevAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _elevCtrl = AnimationController(
+      vsync: this,
+      duration: AppAnimations.fastest,
+    );
+    _elevAnim = CurvedAnimation(parent: _elevCtrl, curve: Curves.easeOut);
+  }
+
+  @override
+  void dispose() {
+    _elevCtrl.dispose();
+    super.dispose();
+  }
+
+  void _handleTapDown(TapDownDetails _) {
+    if (widget.onTap != null) _elevCtrl.forward();
+  }
+
+  void _handleTapUp(TapUpDetails _) => _elevCtrl.reverse();
+  void _handleTapCancel() => _elevCtrl.reverse();
+
+  double get _baseElevation => switch (widget.variant) {
+        AppCardVariant.outlined => 0,
+        AppCardVariant.filled => 0,
+        AppCardVariant.elevated => AppElevations.sm,
+      };
+
+  @override
   Widget build(BuildContext context) {
-    // Read the card's shape from the theme so InkWell.customBorder
-    // matches the rounded corners exactly. Without this the highlight
-    // overlay stays rectangular — clipping hides it visually, but the
-    // splash boundary is wrong when clipBehavior is overridden to none.
     final cardShape = CardTheme.of(context).shape;
 
     Widget cardChild = _buildChild(cardShape);
 
-    // No container:true — let the label merge onto the InkWell's own
-    // tap semantics node so screen readers associate them as one unit.
-    if (semanticLabel != null) {
-      cardChild = Semantics(
-        label: semanticLabel,
-        child: cardChild,
-      );
+    if (widget.semanticLabel != null) {
+      cardChild = Semantics(label: widget.semanticLabel, child: cardChild);
     }
 
+    // Determine the effective card shape based on variant
+    final effectiveShape = switch (widget.variant) {
+      AppCardVariant.outlined => cardShape,
+      AppCardVariant.filled => cardShape,
+      AppCardVariant.elevated => cardShape,
+    };
+
+    final double currentElev =
+        _baseElevation + (_elevAnim.value * AppElevations.sm);
+
     Widget card = Card(
-      clipBehavior: clipBehavior,
+      clipBehavior: widget.clipBehavior,
+      elevation: currentElev,
+      shape: effectiveShape,
+      color: switch (widget.variant) {
+        AppCardVariant.outlined => null,
+        AppCardVariant.filled => Theme.of(context).colorScheme.surfaceContainerHighest,
+        AppCardVariant.elevated => null,
+      },
+      surfaceTintColor: Colors.transparent,
       child: cardChild,
     );
 
-    if (margin != null) {
-      card = Padding(padding: margin!, child: card);
+    if (widget.margin != null) {
+      card = Padding(padding: widget.margin!, child: card);
+    }
+
+    if (widget.onTap != null) {
+      card = GestureDetector(
+        onTapDown: _handleTapDown,
+        onTapUp: _handleTapUp,
+        onTapCancel: _handleTapCancel,
+        child: card,
+      );
     }
 
     return card;
   }
 
-  /// Builds the inner content, optionally wrapping in [InkWell]
-  /// when [onTap] is provided.
   Widget _buildChild(ShapeBorder? cardShape) {
-    if (onTap != null) {
-      return InkWell(
+    Widget inner = widget.child;
+
+    if (widget.padding != null) {
+      inner = Padding(padding: widget.padding!, child: inner);
+    }
+
+    if (widget.onTap != null) {
+      inner = InkWell(
         customBorder: cardShape,
-        onTap: onTap,
-        child: padding != null
-            ? Padding(padding: padding!, child: child)
-            : child,
+        onTap: widget.onTap,
+        child: inner,
       );
     }
 
-    return padding != null
-        ? Padding(padding: padding!, child: child)
-        : child;
+    return inner;
   }
 }

@@ -4,37 +4,27 @@ import 'package:flutter/services.dart';
 /// Visual variant for [AppTextField].
 enum AppTextFieldVariant { outlined, filled }
 
-/// Single reusable text field widget.
+/// Semantic variant for [AppTextField].
+enum AppTextFieldType { normal, search }
+
+/// Premium text field with Terra design language.
 ///
-/// Wraps [TextFormField] and inherits all visual styling from
-/// [ThemeData]'s [InputDecorationTheme]. Does not hardcode colors,
-/// typography, spacing, or border radius that the theme already provides.
-///
-/// Adds built-in features:
-/// - Password visibility toggle when [obscureText] is true.
-/// - Loading state that disables editing while keeping the field visible.
-/// - Clean composition with [prefix]/[suffix] widgets alongside icons.
+/// Builds on [TextFormField] and theme's [InputDecorationTheme].
+/// Adds: password toggle, search mode, consistent labelling.
 ///
 /// Usage:
 /// ```dart
 /// AppTextField(
 ///   label: 'Farmer Name',
 ///   controller: _nameCtrl,
-///   validator: Validators.validateRequired,
 ///   prefixIcon: Icon(Icons.person_outline),
-///   textCapitalization: TextCapitalization.words,
+///   validator: Validators.validateRequired,
 /// )
 ///
 /// AppTextField(
-///   label: 'Password',
-///   obscureText: true,
-///   controller: _passwordCtrl,
-/// )
-///
-/// AppTextField(
-///   label: 'Loading…',
-///   loading: true,
-///   controller: _ctrl,
+///   type: AppTextFieldType.search,
+///   hint: 'Search surveys...',
+///   onChanged: _onSearch,
 /// )
 /// ```
 class AppTextField extends StatefulWidget {
@@ -67,94 +57,39 @@ class AppTextField extends StatefulWidget {
     this.onSubmitted,
     this.loading = false,
     this.variant = AppTextFieldVariant.outlined,
+    this.type = AppTextFieldType.normal,
+    this.onClear,
   });
 
-  /// Label displayed above or inside the field.
   final String? label;
-
-  /// Placeholder hint text.
   final String? hint;
-
-  /// Descriptive helper text below the field.
   final String? helperText;
-
-  /// Error text displayed below the field.
   final String? errorText;
-
-  /// Text editing controller.
   final TextEditingController? controller;
-
-  /// Focus node for keyboard focus management.
   final FocusNode? focusNode;
-
-  /// Validation callback.
   final FormFieldValidator<String>? validator;
-
-  /// When to validate automatically.
   final AutovalidateMode? autovalidateMode;
-
-  /// Keyboard type for text input.
   final TextInputType? keyboardType;
-
-  /// Action button on the keyboard.
   final TextInputAction? textInputAction;
-
-  /// Capitalization behaviour.
   final TextCapitalization textCapitalization;
-
-  /// Input formatters for restricting input.
   final List<TextInputFormatter>? inputFormatters;
-
-  /// Whether to obscure text (e.g. for passwords).
   final bool obscureText;
-
-  /// Whether the field is enabled for user interaction.
   final bool enabled;
-
-  /// Whether the field is read-only.
   final bool readOnly;
-
-  /// Whether to autofocus on mount.
   final bool autofocus;
-
-  /// Leading widget inside the decoration (before the text).
-  /// Rendered before [prefixIcon] if both provided.
   final Widget? prefix;
-
-  /// Trailing widget inside the decoration (after the text).
-  /// Rendered after [suffixIcon] if both provided.
   final Widget? suffix;
-
-  /// Leading icon inside the decoration.
   final Widget? prefixIcon;
-
-  /// Trailing icon inside the decoration.
   final Widget? suffixIcon;
-
-  /// Maximum number of visible text lines.
   final int maxLines;
-
-  /// Minimum number of visible text lines.
   final int? minLines;
-
-  /// Maximum character length.
   final int? maxLength;
-
-  /// Called when the value changes.
   final ValueChanged<String>? onChanged;
-
-  /// Called when the user submits the field.
   final ValueChanged<String>? onSubmitted;
-
-  /// When true, disables editing (useful during async loading).
-  /// The field remains visible but cannot be interacted with.
   final bool loading;
-
-  /// Visual variant of the text field.
-  ///
-  /// Controls whether the field has a filled background or a transparent
-  /// background with an outline border.
   final AppTextFieldVariant variant;
+  final AppTextFieldType type;
+  final VoidCallback? onClear;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -162,6 +97,8 @@ class AppTextField extends StatefulWidget {
 
 class _AppTextFieldState extends State<AppTextField> {
   bool _obscured = false;
+  late TextEditingController _effectiveCtrl;
+  bool _hasText = false;
 
   bool get _isEnabled => widget.enabled && !widget.loading;
 
@@ -169,28 +106,62 @@ class _AppTextFieldState extends State<AppTextField> {
   void initState() {
     super.initState();
     _obscured = widget.obscureText;
+    _effectiveCtrl = widget.controller ?? TextEditingController();
+    _effectiveCtrl.addListener(_onCtrlChanged);
+    _hasText = _effectiveCtrl.text.isNotEmpty;
   }
 
   @override
   void didUpdateWidget(AppTextField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Sync internal obscuring state when the widget is toggled externally.
     if (oldWidget.obscureText != widget.obscureText) {
       _obscured = widget.obscureText;
     }
+    // Track controller replacement
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_onCtrlChanged);
+      _effectiveCtrl = widget.controller ?? TextEditingController();
+      _effectiveCtrl.addListener(_onCtrlChanged);
+      _hasText = _effectiveCtrl.text.isNotEmpty;
+    }
   }
 
-  void _toggleObscured() {
-    setState(() => _obscured = !_obscured);
+  @override
+  void dispose() {
+    if (widget.controller == null) _effectiveCtrl.dispose();
+    if (widget.controller != null) widget.controller?.removeListener(_onCtrlChanged);
+    super.dispose();
   }
 
-  /// Builds the suffixIcon slot, composing a user-provided [suffixIcon]
-  /// with the password visibility toggle when applicable.
-  ///
-  /// Does not touch [suffix] — that goes directly into the decoration.
+  void _onCtrlChanged() {
+    final has = _effectiveCtrl.text.isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
+  }
+
+  void _toggleObscured() => setState(() => _obscured = !_obscured);
+
   Widget? _buildSuffixIcon() {
     final hasIcon = widget.suffixIcon != null;
     final showToggle = widget.obscureText;
+    final isSearch = widget.type == AppTextFieldType.search;
+
+    // Search: show clear button when text is present
+    if (isSearch && _hasText) {
+      return IconButton(
+        icon: const Icon(Icons.close_rounded),
+        onPressed: () {
+          _effectiveCtrl.clear();
+          widget.onChanged?.call('');
+          widget.onClear?.call();
+        },
+        tooltip: 'Clear',
+      );
+    }
+
+    // Search: show search icon when no text
+    if (isSearch && !_hasText) {
+      return const Icon(Icons.search_rounded);
+    }
 
     if (!showToggle && !hasIcon) return null;
 
@@ -200,9 +171,7 @@ class _AppTextFieldState extends State<AppTextField> {
       children.add(
         IconButton(
           icon: Icon(
-            _obscured
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
+            _obscured ? Icons.visibility_outlined : Icons.visibility_off_outlined,
           ),
           onPressed: _toggleObscured,
           tooltip: _obscured ? 'Show password' : 'Hide password',
@@ -211,26 +180,23 @@ class _AppTextFieldState extends State<AppTextField> {
     }
 
     if (children.length == 1) return children.first;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: children,
-    );
+    return Row(mainAxisSize: MainAxisSize.min, children: children);
   }
 
   InputDecoration _buildDecoration() {
+    final isSearch = widget.type == AppTextFieldType.search;
+
     return InputDecoration(
-      labelText: widget.label,
+      labelText: isSearch ? null : widget.label,
       hintText: widget.hint,
       helperText: widget.helperText,
       errorText: widget.errorText,
       prefix: widget.prefix,
       suffix: widget.suffix,
-      prefixIcon: widget.prefixIcon,
+      prefixIcon: isSearch ? const Icon(Icons.search_rounded) : widget.prefixIcon,
       suffixIcon: _buildSuffixIcon(),
-      // ponytail: variant-specific fill/border overrides assume the
-      // InputDecorationTheme is the primary source. Drop these overrides
-      // when InputDecorationTheme natively supports a variant distinction.
-      filled: widget.variant == AppTextFieldVariant.filled,
+      filled: widget.variant == AppTextFieldVariant.filled || isSearch,
+      // ponytail: variant fill override — drop when theme supports variant toggle
     );
   }
 

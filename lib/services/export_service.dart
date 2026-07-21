@@ -52,7 +52,7 @@ class ExportService {
   }) async {
     try {
       final excel = Excel.createExcel();
-      final sheetName = 'Surveys';
+      const sheetName = 'Surveys';
 
       // Remove the default sheet and create our own
       excel.delete('Sheet1');

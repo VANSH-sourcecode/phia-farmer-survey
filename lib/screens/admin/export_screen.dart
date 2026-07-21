@@ -1,25 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-
-import 'package:phia_farmer_survey/config/theme/app_colors.dart';
+import 'package:phia_farmer_survey/config/theme/app_radius.dart';
+import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
+import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/app_card.dart';
+import 'package:phia_farmer_survey/core/widgets/app_snackbar.dart';
 import 'package:phia_farmer_survey/models/survey_model.dart';
-import 'package:phia_farmer_survey/providers/survey_provider.dart';
-import 'package:phia_farmer_survey/services/export_service.dart';
 import 'package:phia_farmer_survey/services/database/database_service.dart';
+import 'package:phia_farmer_survey/services/export_service.dart';
 import 'package:phia_farmer_survey/widgets/loading_overlay.dart';
 
+enum ExportType { excel, csv }
+
+/// Admin screen for exporting survey data as Excel or CSV with filters.
 class ExportScreen extends StatefulWidget {
   const ExportScreen({super.key});
-
   @override
   State<ExportScreen> createState() => _ExportScreenState();
 }
 
 class _ExportScreenState extends State<ExportScreen> {
   bool _isExporting = false;
+  bool _isLoadingFilters = true;
   String _exportMessage = '';
-
-  // Filter state
   DateTimeRange? _dateRange;
   String? _village;
   String? _staffUid;
@@ -32,10 +34,25 @@ class _ExportScreenState extends State<ExportScreen> {
     _loadFilterOptions();
   }
 
+  String _getStaffName(String? uid) {
+    if (uid == null) return 'All staff';
+    return _staffList.firstWhere(
+      (s) => s['uid'] == uid,
+      orElse: () => {'name': 'Selected'},
+    )['name'] ?? 'Selected';
+  }
+
   Future<void> _loadFilterOptions() async {
-    _villages = await DatabaseService.instance.getDistinctVillages();
-    _staffList = await DatabaseService.instance.getDistinctStaff();
-    if (mounted) setState(() {});
+    setState(() => _isLoadingFilters = true);
+    try {
+      _villages = await DatabaseService.instance.getDistinctVillages();
+      _staffList = await DatabaseService.instance.getDistinctStaff();
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.error(context, 'Failed to load filters: ${e.toString()}');
+    } finally {
+      if (mounted) setState(() => _isLoadingFilters = false);
+    }
   }
 
   Future<void> _exportData(ExportType type) async {
@@ -45,63 +62,39 @@ class _ExportScreenState extends State<ExportScreen> {
           ? 'Preparing Excel file...'
           : 'Preparing CSV file...';
     });
-
     try {
-      final provider = Provider.of<SurveyProvider>(context, listen: false);
-      final surveys = await _filteredSurveys(provider);
-
+      final surveys = await _filteredSurveys();
       if (surveys.isEmpty) {
         if (!mounted) return;
         setState(() => _isExporting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('No surveys match the selected filters'),
-            backgroundColor: Colors.orange.shade700,
-          ),
-        );
+        AppSnackbar.warning(
+            context, 'No surveys match the selected filters');
         return;
       }
-
-      setState(() {
-        _exportMessage = 'Generating ${type == ExportType.excel ? "Excel" : "CSV"} file...';
-      });
-
-      String filePath;
-      String fileName;
+      setState(() => _exportMessage =
+          'Generating ${type == ExportType.excel ? 'Excel' : 'CSV'} file...');
+      final String filePath;
+      final String fileName;
       if (type == ExportType.excel) {
         fileName = _buildFilename('xlsx');
-        filePath = await ExportService().exportToExcel(
-          surveys,
-          filename: fileName,
-        );
+        filePath =
+            await ExportService().exportToExcel(surveys, filename: fileName);
       } else {
         fileName = _buildFilename('csv');
-        filePath = await ExportService().exportToCsv(
-          surveys,
-          filename: fileName,
-        );
+        filePath =
+            await ExportService().exportToCsv(surveys, filename: fileName);
       }
-
       setState(() => _exportMessage = 'Opening share dialog...');
       await ExportService().shareFile(filePath, fileName);
-
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${type == ExportType.excel ? "Excel" : "CSV"} file exported successfully (${surveys.length} surveys)',
-          ),
-          backgroundColor: AppColors.primaryGreen,
-        ),
+      AppSnackbar.success(
+        context,
+        '${type == ExportType.excel ? 'Excel' : 'CSV'} file exported '
+        'successfully (${surveys.length} surveys)',
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Export failed: ${e.toString()}'),
-          backgroundColor: Colors.red.shade600,
-        ),
-      );
+      AppSnackbar.error(context, 'Export failed: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() {
@@ -112,26 +105,20 @@ class _ExportScreenState extends State<ExportScreen> {
     }
   }
 
-  /// Builds the survey list honoring the active filters. Date filtering is
-  /// applied in-memory on [createdAt] since the local schema stores it as an
-  /// ISO string; village is pushed down to the query and staff by uid.
-  Future<List<SurveyModel>> _filteredSurveys(SurveyProvider provider) async {
-    final all = await DatabaseService.instance.getAllSurveys(
-      village: _village,
-    );
-
-    final filtered = all.where((s) {
+  Future<List<SurveyModel>> _filteredSurveys() async {
+    final all = await DatabaseService.instance
+        .getAllSurveys(village: _village);
+    return all.where((s) {
       if (_staffUid != null && s.createdBy != _staffUid) return false;
       if (_dateRange != null) {
         if (s.createdAt.isBefore(_dateRange!.start) ||
-            s.createdAt.isAfter(_dateRange!.end.add(const Duration(days: 1)))) {
+            s.createdAt
+                .isAfter(_dateRange!.end.add(const Duration(days: 1)))) {
           return false;
         }
       }
       return true;
     }).toList();
-
-    return filtered;
   }
 
   String _buildFilename(String ext) {
@@ -141,12 +128,10 @@ class _ExportScreenState extends State<ExportScreen> {
     final parts = <String>[];
     if (_village != null) parts.add(_village!);
     if (_staffUid != null) {
-      final name = _staffList
-          .firstWhere((s) => s['uid'] == _staffUid,
-              orElse: () => {'name': 'staff'})['name'];
-      parts.add(name ?? 'staff');
+      final name = _getStaffName(_staffUid);
+      parts.add(name);
     }
-    if (_dateRange != null) parts.add('$ts');
+    if (_dateRange != null) parts.add(ts);
     final suffix = parts.isNotEmpty ? '_${parts.join('_')}' : '';
     return 'phia_surveys$suffix.$ext';
   }
@@ -161,198 +146,148 @@ class _ExportScreenState extends State<ExportScreen> {
     if (picked != null && mounted) setState(() => _dateRange = picked);
   }
 
+  String _fmt(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}'
+      '/${d.month.toString().padLeft(2, '0')}'
+      '/${d.year}';
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     return LoadingOverlay(
       isLoading: _isExporting,
       message: _exportMessage,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Export Data'),
-          centerTitle: true,
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.primaryGreen.withOpacity(0.1),
-                      AppColors.primaryGreen.withOpacity(0.05),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: AppColors.primaryGreen.withOpacity(0.2),
-                  ),
-                ),
+        appBar: AppBar(title: const Text('Export Data')),
+        body: _isLoadingFilters
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.download_rounded,
-                      size: 48,
-                      color: AppColors.primaryGreen,
+                    const _HeaderCard(),
+                    const SizedBox(height: AppSpacing.lg),
+                    const _SectionTitle(text: 'Filters'),
+                    const SizedBox(height: AppSpacing.sm),
+                    _FilterTile(
+                      icon: Icons.date_range_rounded,
+                      title: 'Date Range',
+                      value: _dateRange != null
+                          ? '${_fmt(_dateRange!.start)} → ${_fmt(_dateRange!.end)}'
+                          : 'Any date',
+                      onTap: _pickDateRange,
+                      onClear: _dateRange != null
+                          ? () => setState(() => _dateRange = null)
+                          : null,
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Export Survey Data',
-                      style: theme.textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Filter by date, village, or staff, then download as '
-                      'Excel or CSV for analysis.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                    const SizedBox(height: AppSpacing.xxs),
+                    _FilterTile(
+                      icon: Icons.location_city_rounded,
+                      title: 'Village',
+                      value: _village ?? 'All villages',
+                      onTap: () => _PickerSheet.show(
+                        context: context,
+                        title: 'Select Village',
+                        items: _villages
+                            .map((v) =>
+                                _PickerItem(label: v, value: v))
+                            .toList(),
+                        selectedValue: _village,
+                        onSelected: (v) =>
+                            setState(() => _village = v),
                       ),
+                      onClear: _village != null
+                          ? () => setState(() => _village = null)
+                          : null,
                     ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    _FilterTile(
+                      icon: Icons.people_rounded,
+                      title: 'Staff Member',
+                      value: _getStaffName(_staffUid),
+                      onTap: () => _PickerSheet.show(
+                        context: context,
+                        title: 'Select Staff',
+                        items: _staffList
+                            .map((s) => _PickerItem(
+                                label: s['name'] ?? '',
+                                value: s['uid'] ?? ''))
+                            .toList(),
+                        selectedValue: _staffUid,
+                        onSelected: (uid) =>
+                            setState(() => _staffUid = uid),
+                      ),
+                      onClear: _staffUid != null
+                          ? () => setState(() => _staffUid = null)
+                          : null,
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    const _SectionTitle(text: 'Choose Export Format'),
+                    const SizedBox(height: AppSpacing.sm),
+                    _ExportCard(
+                      icon: Icons.table_chart_rounded,
+                      title: 'Export to Excel (.xlsx)',
+                      desc:
+                          'Best for detailed analysis, pivot tables, and charts.',
+                      color: theme.colorScheme.primary,
+                      onTap: _isExporting
+                          ? null
+                          : () => _exportData(ExportType.excel),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    _ExportCard(
+                      icon: Icons.description_rounded,
+                      title: 'Export to CSV (.csv)',
+                      desc:
+                          'Lightweight and compatible with all spreadsheet tools.',
+                      color: theme.colorScheme.tertiary,
+                      onTap: _isExporting
+                          ? null
+                          : () => _exportData(ExportType.csv),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
+      ),
+    );
+  }
+}
 
-              // ── Filters ────────────────────────────────────────────────
+/// Header card with icon and description.
+class _HeaderCard extends StatelessWidget {
+  const _HeaderCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      label: 'Export Survey Data',
+      child: AppCard(
+        variant: AppCardVariant.filled,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            children: [
+              Icon(
+                Icons.download_rounded,
+                size: 48,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Text(
-                'Filters',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                'Export Survey Data',
+                style: theme.textTheme.titleLarge
+                    ?.copyWith(fontWeight: AppTypography.bold),
               ),
-              const SizedBox(height: 12),
-
-              // Date range
-              _FilterCard(
-                icon: Icons.date_range_rounded,
-                title: 'Date Range',
-                value: _dateRange != null
-                    ? '${_formatDate(_dateRange!.start)} → ${_formatDate(_dateRange!.end)}'
-                    : 'Any date',
-                onTap: _pickDateRange,
-                onClear: _dateRange != null
-                    ? () => setState(() => _dateRange = null)
-                    : null,
-              ),
-              const SizedBox(height: 8),
-
-              // Village
-              _FilterCard(
-                icon: Icons.location_city_rounded,
-                title: 'Village',
-                value: _village ?? 'All villages',
-                onTap: () => _showPicker(
-                  title: 'Select Village',
-                  options: _villages,
-                  selected: _village,
-                  onSelected: (v) => setState(() => _village = v),
-                ),
-                onClear: _village != null
-                    ? () => setState(() => _village = null)
-                    : null,
-              ),
-              const SizedBox(height: 8),
-
-              // Staff
-              _FilterCard(
-                icon: Icons.people_rounded,
-                title: 'Staff Member',
-                value: _staffUid != null
-                    ? (_staffList.firstWhere(
-                        (s) => s['uid'] == _staffUid,
-                        orElse: () => {'name': 'Selected'})['name'] ?? 'Selected')
-                    : 'All staff',
-                onTap: () => _showPicker(
-                  title: 'Select Staff',
-                  options: _staffList.map((s) => s['name'] ?? '').toList(),
-                  selected: _staffUid != null
-                      ? (_staffList.firstWhere(
-                          (s) => s['uid'] == _staffUid,
-                          orElse: () => {'name': ''})['name'])
-                      : null,
-                  onSelected: (name) {
-                    final match = _staffList.firstWhere(
-                      (s) => s['name'] == name,
-                      orElse: () => {'uid': ''},
-                    );
-                    setState(() => _staffUid = match['uid']);
-                  },
-                ),
-                onClear: _staffUid != null
-                    ? () => setState(() => _staffUid = null)
-                    : null,
-              ),
-              const SizedBox(height: 24),
-
-              // ── Export options ─────────────────────────────────────────
+              const SizedBox(height: AppSpacing.xxs),
               Text(
-                'Choose Export Format',
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _ExportOptionCard(
-                icon: Icons.table_chart_rounded,
-                title: 'Export to Excel (.xlsx)',
-                description:
-                    'Best for detailed analysis, pivot tables, and charts.',
-                iconColor: Colors.green.shade700,
-                gradientColors: [
-                  Colors.green.shade50,
-                  Colors.green.shade100.withOpacity(0.5),
-                ],
-                onTap: _isExporting ? null : () => _exportData(ExportType.excel),
-              ),
-              const SizedBox(height: 12),
-              _ExportOptionCard(
-                icon: Icons.description_rounded,
-                title: 'Export to CSV (.csv)',
-                description:
-                    'Lightweight and compatible with all spreadsheet tools.',
-                iconColor: Colors.blue.shade700,
-                gradientColors: [
-                  Colors.blue.shade50,
-                  Colors.blue.shade100.withOpacity(0.5),
-                ],
-                onTap: _isExporting ? null : () => _exportData(ExportType.csv),
-              ),
-              const SizedBox(height: 24),
-
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade50,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.amber.shade200),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline_rounded,
-                        size: 20, color: Colors.amber.shade800),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Exports include all survey fields. Large datasets '
-                        'may take a moment to process.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.amber.shade900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                'Filter by date, village, or staff, then download as '
+                'Excel or CSV for analysis.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -360,66 +295,38 @@ class _ExportScreenState extends State<ExportScreen> {
       ),
     );
   }
+}
 
-  String _formatDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+/// Small section heading used in the export form.
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  const _SectionTitle({required this.text});
 
-  Future<void> _showPicker({
-    required String title,
-    required List<String> options,
-    required String? selected,
-    required void Function(String) onSelected,
-  }) async {
-    final choice = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(title,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w600)),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView(
-                shrinkWrap: true,
-                children: [
-                  ListTile(
-                    title: const Text('All'),
-                    leading: const Icon(Icons.clear_all_rounded),
-                    onTap: () => Navigator.pop(ctx, '__all__'),
-                  ),
-                  ...options.where((o) => o.isNotEmpty).map(
-                        (o) => ListTile(
-                          title: Text(o),
-                          selected: o == selected,
-                          onTap: () => Navigator.pop(ctx, o),
-                        ),
-                      ),
-                ],
-              ),
-            ),
-          ],
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      label: text,
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          fontWeight: AppTypography.semiBold,
+          color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
     );
-    if (choice != null && choice != '__all__') onSelected(choice);
   }
 }
 
-enum ExportType { excel, csv }
-
-class _FilterCard extends StatelessWidget {
+/// Filter tile with icon, label, value, and optional clear button.
+class _FilterTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
   final VoidCallback onTap;
   final VoidCallback? onClear;
 
-  const _FilterCard({
+  const _FilterTile({
     required this.icon,
     required this.title,
     required this.value,
@@ -430,111 +337,176 @@ class _FilterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: ListTile(
-        leading: Icon(icon, color: AppColors.primaryGreen),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text(
-          value,
-          style: theme.textTheme.bodySmall
-              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+    return Semantics(
+      label: title,
+      hint: 'Current value: $value',
+      child: AppCard(
+        child: ListTile(
+          leading: Icon(icon, color: theme.colorScheme.primary),
+          title: Text(
+            title,
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: AppTypography.semiBold),
+          ),
+          subtitle: Text(
+            value,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          trailing: onClear != null
+              ? IconButton(
+                  icon: const Icon(Icons.clear_rounded),
+                  onPressed: onClear,
+                )
+              : const Icon(Icons.chevron_right_rounded),
+          onTap: onTap,
         ),
-        trailing: onClear != null
-            ? IconButton(
-                icon: const Icon(Icons.clear_rounded),
-                onPressed: onClear,
-                tooltip: 'Clear',
-              )
-            : const Icon(Icons.chevron_right_rounded),
-        onTap: onTap,
       ),
     );
   }
 }
 
-class _ExportOptionCard extends StatelessWidget {
+/// Export format option card with icon, title, and description.
+class _ExportCard extends StatelessWidget {
   final IconData icon;
   final String title;
-  final String description;
-  final Color iconColor;
-  final List<Color> gradientColors;
+  final String desc;
+  final Color color;
   final VoidCallback? onTap;
 
-  const _ExportOptionCard({
+  const _ExportCard({
     required this.icon,
     required this.title,
-    required this.description,
-    required this.iconColor,
-    required this.gradientColors,
+    required this.desc,
+    required this.color,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: iconColor.withOpacity(0.3)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
+    final enabled = onTap != null;
+    return Semantics(
+      label: title,
+      hint: desc,
+      button: true,
+      enabled: enabled,
+      child: AppCard(
         onTap: onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: gradientColors,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: AppRadius.smRadius,
+              ),
+              child: Icon(icon, color: color, size: 32),
             ),
-          ),
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(icon, color: iconColor, size: 32),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: AppTypography.semiBold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    desc,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ],
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      description,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 16,
-                color: iconColor.withOpacity(0.6),
-              ),
-            ],
-          ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: enabled
+                  ? color.withValues(alpha: 0.6)
+                  : theme.colorScheme.onSurfaceVariant
+                      .withValues(alpha: 0.3),
+            ),
+          ],
         ),
       ),
     );
+  }
+}
+
+/// Item model for picker options with a display label and distinct value.
+class _PickerItem {
+  final String label;
+  final String value;
+  const _PickerItem({required this.label, required this.value});
+}
+
+/// Reusable bottom sheet picker for selecting from a list of items.
+class _PickerSheet {
+  _PickerSheet._();
+
+  /// Shows a modal bottom sheet with [items] and returns the selected value.
+  static Future<void> show({
+    required BuildContext context,
+    required String title,
+    required List<_PickerItem> items,
+    String? selectedValue,
+    required ValueChanged<String> onSelected,
+  }) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(AppRadius.xl),
+          topRight: Radius.circular(AppRadius.xl),
+        ),
+      ),
+      builder: (ctx) {
+        final sheetTheme = Theme.of(ctx);
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Text(
+                  title,
+                  style: sheetTheme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: AppTypography.semiBold),
+                ),
+              ),
+              const Divider(height: 1),
+              SizedBox(
+                height: 300,
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.clear_all_rounded),
+                      title: const Text('All'),
+                      onTap: () => Navigator.pop(ctx, '__all__'),
+                    ),
+                    ...items.where((i) => i.label.isNotEmpty).map(
+                          (i) => ListTile(
+                            title: Text(i.label),
+                            selected: i.value == selectedValue,
+                            onTap: () => Navigator.pop(ctx, i.value),
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (choice != null && choice != '__all__') onSelected(choice);
   }
 }

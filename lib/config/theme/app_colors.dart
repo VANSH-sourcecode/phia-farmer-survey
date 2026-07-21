@@ -1,58 +1,108 @@
 import 'package:flutter/material.dart';
 
-/// A class that holds all the color definitions for the PHIA Farmer Survey app.
+/// Complete color tokens for the Terra design language.
 ///
-/// This class uses a seed color to generate a Material 3 ColorScheme, ensuring
-/// a cohesive and modern color palette throughout the application. It also
-/// defines specific semantic colors for states like success, warning, error, and info.
+/// Organised into:
+/// 1. Brand palette (extended green family)
+/// 2. Semantic colours (success, warning, error, info)
+/// 3. Status indicator colours (sync states, etc.)
+/// 4. Neutral palette
+/// 5. Gradient endpoints
+/// 6. Material 3 ColorScheme generators
+/// 7. Surface container helpers
 class AppColors {
   // This class is not meant to be instantiated.
   AppColors._();
 
-  /// The seed color used to generate the Material 3 ColorScheme.
-  /// A deep forest green was chosen to reflect the agricultural theme.
+  // ── Seed ──────────────────────────────────────────────────────────────
+
+  /// Deep forest green — the PHIA brand anchor.
   static const Color seedColor = Color(0xFF1B5E20);
 
-  /// The complete Material 3 light color scheme generated from the [seedColor].
+  // ── Extended green palette (Terra brand family) ───────────────────────
+  static const Color green50 = Color(0xFFE8F5E9);
+  static const Color green100 = Color(0xFFC8E6C9);
+  static const Color green200 = Color(0xFFA5D6A7);
+  static const Color green300 = Color(0xFF81C784);
+  static const Color green400 = Color(0xFF66BB6A);
+  static const Color green500 = Color(0xFF4CAF50);
+  static const Color green600 = Color(0xFF43A047);
+  static const Color green700 = Color(0xFF388E3C);
+  static const Color green800 = Color(0xFF2E7D32);
+  static const Color green900 = Color(0xFF1B5E20);
+
+  // ── Brand aliases ─────────────────────────────────────────────────────
+  static const Color primaryGreen = green900;
+  static const Color primaryGreenLight = green500;
+  static const Color primaryGreenDark = green900;
+
+  // ── Neutral palette ───────────────────────────────────────────────────
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color grey50 = Color(0xFFFAFAFA);
+  static const Color grey100 = Color(0xFFF5F5F5);
+  static const Color grey200 = Color(0xFFEEEEEE);
+  static const Color grey300 = Color(0xFFE0E0E0);
+  static const Color grey400 = Color(0xFFBDBDBD);
+  static const Color grey500 = Color(0xFF9E9E9E);
+  static const Color grey600 = Color(0xFF757575);
+  static const Color grey700 = Color(0xFF616161);
+  static const Color grey800 = Color(0xFF424242);
+  static const Color grey900 = Color(0xFF212121);
+
+  // Dark-mode surface tones (warm graphites — never pitch black)
+  static const Color darkSurface = Color(0xFF1C1B1F);
+  static const Color darkSurfaceContainer = Color(0xFF2B2930);
+  static const Color darkSurfaceContainerHigh = Color(0xFF36343B);
+
+  // ── Semantic colours ──────────────────────────────────────────────────
+  static const Color success = Color(0xFF2E7D32);
+  static const Color warning = Color(0xFFFFA000);
+  static const Color error = Color(0xFFD32F2F);
+  static const Color info = Color(0xFF1976D2);
+
+  // ── Status indicator colours (sync states) ────────────────────────────
+  static const Color draftColor = Color(0xFF757575); // Grey 600
+  static const Color pendingColor = Color(0xFFF57F17); // Amber 700-ish
+  static const Color syncedColor = Color(0xFF2E7D32); // Green 700
+
+  // ── Gradient endpoints ────────────────────────────────────────────────
+  static const Color gradientStart = Color(0xFF1B5E20);
+  static const Color gradientEnd = Color(0xFF2E7D32);
+  static const Color gradientSurfaceStart = Color(0xFFF1F8E9);
+  static const Color gradientSurfaceEnd = Color(0xFFE8F5E9);
+
+  // ── Material 3 ColorSchemes ───────────────────────────────────────────
+
+  /// Light ColorScheme seeded from the PHIA brand green.
   static final ColorScheme lightColorScheme = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: Brightness.light,
   );
 
-  /// The complete Material 3 dark color scheme generated from the [seedColor].
+  /// Dark ColorScheme seeded from the PHIA brand green.
   static final ColorScheme darkColorScheme = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: Brightness.dark,
   );
 
-  /// Core green brand colour, equivalent to [seedColor].
-  static const Color primaryGreen = Color(0xFF1B5E20);
+  // ── Surface container helpers ─────────────────────────────────────────
 
-  /// Light variant of the brand green.
-  static const Color primaryGreenLight = Color(0xFF4CAF50);
+  /// Resolve the lowest surface container from a [ColorScheme].
+  static Color surfaceContainerLowest(ColorScheme cs) => cs.surface;
 
-  /// Dark variant of the brand green (same as [seedColor]).
-  static const Color primaryGreenDark = Color(0xFF1B5E20);
+  /// Resolve the low surface container.
+  static Color surfaceContainerLow(ColorScheme cs) => cs.surfaceContainerLow;
 
-  // ── Sync-status indicator colours ─────────────────────────────────────
-  /// Colour for draft-state indicators.
-  static const Color draftColor = Color(0xFF757575); // Grey 600
+  /// Resolve the default surface container.
+  static Color surfaceContainer(ColorScheme cs) => cs.surfaceContainer;
 
-  /// Colour for pending-sync indicators.
-  static const Color pendingColor = Color(0xFFF57F17); // Amber 700-ish
+  /// Resolve the high surface container.
+  static Color surfaceContainerHigh(ColorScheme cs) => cs.surfaceContainerHigh;
 
-  /// Colour for synced-state indicators.
-  static const Color syncedColor = Color(0xFF2E7D32); // Green 700
+  /// Resolve the highest surface container.
+  static Color surfaceContainerHighest(ColorScheme cs) =>
+      cs.surfaceContainerHighest;
 
-  /// A semantic color to indicate a successful operation or state.
-  static const Color success = Color(0xFF2E7D32);
-
-  /// A semantic color to indicate a warning or potential issue.
-  static const Color warning = Color(0xFFFFA000);
-
-  /// A semantic color to indicate an error or failure.
-  static const Color error = Color(0xFFD32F2F);
-
-  /// A semantic color for informational messages or highlights.
-  static const Color info = Color(0xFF1976D2);
+  /// Surface tint colour derived from the scheme's primary.
+  static Color surfaceTint(ColorScheme cs) => cs.primary;
 }

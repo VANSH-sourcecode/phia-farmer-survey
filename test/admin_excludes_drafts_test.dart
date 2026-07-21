@@ -84,7 +84,7 @@ void main() {
   // the same visibility rule as All Surveys (status = 'submitted'), so a
   // staff draft is not counted. Replicates the exact query at
   // database_service.dart:897 (getAdminDashboardStats `total`).
-  Future<int> _dashboardTotal(Database db) async =>
+  Future<int> dashboardTotal(Database db) async =>
       Sqflite.firstIntValue(await db.rawQuery(
         "SELECT COUNT(*) FROM surveys WHERE status = 'submitted' AND isDeleted = 0",
       )) ??
@@ -110,7 +110,7 @@ void main() {
       'createdAt': '2026-02-01',
     });
 
-    final total = await _dashboardTotal(db);
+    final total = await dashboardTotal(db);
     expect(total, 1,
         reason: 'Total Surveys must equal submitted count, not include the draft');
     expect(total, 1, reason: 'must match All Surveys (submitted only)');
@@ -129,17 +129,17 @@ void main() {
   // drafts, exactly like Total. Replicates the three queries at
   // database_service.dart:917-933 (getAdminDashboardStats) against an
   // in-memory DB, asserting a draft dated today is not counted.
-  Future<int> _todayCount(Database db, String todayStr) async =>
+  Future<int> todayCount(Database db, String todayStr) async =>
       Sqflite.firstIntValue(await db.rawQuery(
         "SELECT COUNT(*) FROM surveys WHERE createdAt LIKE ? AND status = 'submitted' AND isDeleted = 0",
         ['$todayStr%'],
       ))!;
-  Future<int> _weekCount(Database db, String weekStartStr) async =>
+  Future<int> weekCount(Database db, String weekStartStr) async =>
       Sqflite.firstIntValue(await db.rawQuery(
         "SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND status = 'submitted' AND isDeleted = 0",
         [weekStartStr],
       ))!;
-  Future<int> _monthCount(Database db, String monthStartStr) async =>
+  Future<int> monthCount(Database db, String monthStartStr) async =>
       Sqflite.firstIntValue(await db.rawQuery(
         "SELECT COUNT(*) FROM surveys WHERE createdAt >= ? AND status = 'submitted' AND isDeleted = 0",
         [monthStartStr],
@@ -174,11 +174,11 @@ void main() {
       'createdAt': '$todayStr 11:00:00',
     });
 
-    expect(await _todayCount(db, todayStr), 1,
+    expect(await todayCount(db, todayStr), 1,
         reason: 'Today must count only the submitted survey, not the draft');
-    expect(await _weekCount(db, weekStartStr), 1,
+    expect(await weekCount(db, weekStartStr), 1,
         reason: 'Week must exclude the draft');
-    expect(await _monthCount(db, monthStartStr), 1,
+    expect(await monthCount(db, monthStartStr), 1,
         reason: 'Month must exclude the draft');
 
     // Regression guard: pre-fix queries (no status filter) WOULD count the draft.

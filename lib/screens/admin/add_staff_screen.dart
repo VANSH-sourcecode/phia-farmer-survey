@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import 'package:phia_farmer_survey/config/theme/app_colors.dart';
-import 'package:phia_farmer_survey/providers/auth_provider.dart';
-import 'package:phia_farmer_survey/services/auth_service.dart';
-import 'package:phia_farmer_survey/services/audit_service.dart';
+import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
+import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/app_button.dart';
+import 'package:phia_farmer_survey/core/widgets/app_card.dart';
+import 'package:phia_farmer_survey/core/widgets/app_snackbar.dart';
+import 'package:phia_farmer_survey/core/widgets/app_text_field.dart';
 import 'package:phia_farmer_survey/models/audit_log_model.dart';
-import 'package:phia_farmer_survey/utils/validators.dart';
+import 'package:phia_farmer_survey/providers/auth_provider.dart';
+import 'package:phia_farmer_survey/services/audit_service.dart';
+import 'package:phia_farmer_survey/services/auth_service.dart';
 import 'package:phia_farmer_survey/widgets/loading_overlay.dart';
 
 class AddStaffScreen extends StatefulWidget {
@@ -18,73 +22,42 @@ class AddStaffScreen extends StatefulWidget {
 
 class _AddStaffScreenState extends State<AddStaffScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _emailController = TextEditingController();
-  final _phoneController = TextEditingController();
-  final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
-
+  final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  final _confirmPwdCtrl = TextEditingController();
   bool _isLoading = false;
-  bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
 
   @override
   void dispose() {
-    _nameController.dispose();
-    _emailController.dispose();
-    _phoneController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
+    _nameCtrl.dispose(); _emailCtrl.dispose(); _phoneCtrl.dispose();
+    _passwordCtrl.dispose(); _confirmPwdCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
-
     setState(() => _isLoading = true);
-
     try {
-      final authProvider = context.read<AuthProvider>();
+      final auth = context.read<AuthProvider>();
       await AuthService.instance.createStaffAccount(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        displayName: _nameController.text.trim(),
-        phoneNumber: _phoneController.text.trim(),
-        creatorUid: authProvider.currentUserId ?? '',
-        creatorName: authProvider.displayName,
+        email: _emailCtrl.text.trim(), password: _passwordCtrl.text,
+        displayName: _nameCtrl.text.trim(), phoneNumber: _phoneCtrl.text.trim(),
+        creatorUid: auth.currentUserId ?? '', creatorName: auth.displayName,
       );
-
       await AuditService.instance.logEvent(
-        userId: authProvider.currentUserId ?? '',
-        userName: authProvider.displayName,
-        userRole: authProvider.currentUser?.role ?? 'admin',
-        targetType: 'user',
-        action: AuditAction.staffCreated,
-        targetId: _emailController.text.trim(),
-        details: {
-          'name': _nameController.text.trim(),
-          'email': _emailController.text.trim(),
-        },
+        userId: auth.currentUserId ?? '', userName: auth.displayName,
+        userRole: auth.currentUser?.role ?? 'admin', targetType: 'user',
+        action: AuditAction.staffCreated, targetId: _emailCtrl.text.trim(),
+        details: {'name': _nameCtrl.text.trim(), 'email': _emailCtrl.text.trim()},
       );
-
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Staff account created for ${_nameController.text.trim()}'),
-          backgroundColor: AppColors.primaryGreen,
-        ),
-      );
-
+      AppSnackbar.success(context, 'Staff account created for ${_nameCtrl.text.trim()}');
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to create account: ${e.toString()}'),
-          backgroundColor: Colors.red.shade600,
-        ),
-      );
+      AppSnackbar.error(context, 'Failed to create account: ${e.toString()}');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -98,217 +71,80 @@ class _AddStaffScreenState extends State<AddStaffScreen> {
       isLoading: _isLoading,
       message: 'Creating staff account...',
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Add Staff Member'),
-          centerTitle: true,
-        ),
+        appBar: AppBar(title: const Text('Add Staff Member')),
         body: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header illustration
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryGreen.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.person_add_alt_1_rounded,
-                        size: 48,
-                        color: AppColors.primaryGreen,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Create New Staff Account',
+                AppCard(
+                  variant: AppCardVariant.filled,
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(children: [
+                    const Icon(Icons.person_add_alt_1_rounded, size: 48,
+                        color: AppColors.primaryGreen),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text('Create New Staff Account',
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: AppTypography.semiBold,
                           color: AppColors.primaryGreen,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Fill in the details below to add a new field staff member.',
+                        )),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text('Fill in the details below to add a new field staff member.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
+                        ), textAlign: TextAlign.center),
+                  ]),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.lg),
 
-                // Full Name
-                TextFormField(
-                  controller: _nameController,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Full Name',
-                    hintText: 'Enter full name',
+                AppTextField(label: 'Full Name', controller: _nameCtrl,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
                     prefixIcon: const Icon(Icons.person_outline_rounded),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Full name is required';
-                    }
-                    if (value.trim().length < 2) {
-                      return 'Name must be at least 2 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Full name is required'
+                        : v.trim().length < 2 ? 'Name must be at least 2 characters' : null),
+                const SizedBox(height: AppSpacing.md),
 
-                // Email
-                TextFormField(
-                  controller: _emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Email Address',
-                    hintText: 'staff@phia.org',
+                AppTextField(label: 'Email Address', controller: _emailCtrl,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
                     prefixIcon: const Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Email is required';
-                    }
-                    final emailRegex = RegExp(r'^[^@]+@[^@]+\.[^@]+$');
-                    if (!emailRegex.hasMatch(value.trim())) {
-                      return 'Enter a valid email address';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
+                    validator: (v) {
+                      if (v == null || v.trim().isEmpty) return 'Email is required';
+                      if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(v.trim())) return 'Enter a valid email address';
+                      return null;
+                    }),
+                const SizedBox(height: AppSpacing.md),
 
-                // Phone
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Phone Number',
-                    hintText: '+91 XXXXX XXXXX',
+                AppTextField(label: 'Phone Number', controller: _phoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
                     prefixIcon: const Icon(Icons.phone_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Phone number is required';
-                    }
-                    if (value.trim().length < 10) {
-                      return 'Enter a valid phone number';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
+                    validator: (v) => v == null || v.trim().isEmpty ? 'Phone number is required'
+                        : v.trim().length < 10 ? 'Enter a valid phone number' : null),
+                const SizedBox(height: AppSpacing.md),
 
-                // Password
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    hintText: 'Minimum 6 characters',
+                AppTextField(label: 'Password', controller: _passwordCtrl,
+                    obscureText: true, textInputAction: TextInputAction.next,
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_rounded
-                            : Icons.visibility_rounded,
-                      ),
-                      onPressed: () {
-                        setState(() => _obscurePassword = !_obscurePassword);
-                      },
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Password is required';
-                    }
-                    if (value.length < 6) {
-                      return 'Password must be at least 6 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
+                    validator: (v) => v == null || v.isEmpty ? 'Password is required'
+                        : v.length < 6 ? 'Password must be at least 6 characters' : null),
+                const SizedBox(height: AppSpacing.md),
 
-                // Confirm Password
-                TextFormField(
-                  controller: _confirmPasswordController,
-                  obscureText: _obscureConfirmPassword,
-                  textInputAction: TextInputAction.done,
-                  decoration: InputDecoration(
-                    labelText: 'Confirm Password',
-                    hintText: 'Re-enter password',
+                AppTextField(label: 'Confirm Password', controller: _confirmPwdCtrl,
+                    obscureText: true, textInputAction: TextInputAction.next,
                     prefixIcon: const Icon(Icons.lock_outline_rounded),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        _obscureConfirmPassword
-                            ? Icons.visibility_off_rounded
-                            : Icons.visibility_rounded,
-                      ),
-                      onPressed: () {
-                        setState(() => _obscureConfirmPassword = !_obscureConfirmPassword);
-                      },
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please confirm the password';
-                    }
-                    if (value != _passwordController.text) {
-                      return 'Passwords do not match';
-                    }
-                    return null;
-                  },
-                  onFieldSubmitted: (_) => _submitForm(),
-                ),
-                const SizedBox(height: 32),
+                    validator: (v) => v == null || v.isEmpty ? 'Please confirm the password'
+                        : v != _passwordCtrl.text ? 'Passwords do not match' : null),
+                const SizedBox(height: AppSpacing.lg),
 
-                // Submit Button
-                FilledButton.icon(
-                  onPressed: _isLoading ? null : _submitForm,
-                  icon: const Icon(Icons.person_add_rounded),
-                  label: const Text(
-                    'Create Staff Account',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
+                AppButton(label: 'Create Staff Account', onPressed: _isLoading ? null : _submitForm,
+                    variant: AppButtonVariant.primary, expanded: true, loading: _isLoading,
+                    leading: _isLoading ? null : const Icon(Icons.person_add_rounded, size: 18)),
+                const SizedBox(height: AppSpacing.md),
               ],
             ),
           ),

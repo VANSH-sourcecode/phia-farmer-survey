@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/config/theme/app_theme.dart';
 import 'package:phia_farmer_survey/config/routes.dart';
@@ -54,6 +55,25 @@ class PhiaApp extends StatelessWidget {
             themeMode: themeProvider.themeMode,
             initialRoute: AppRoutes.splash,
             onGenerateRoute: _generateRoute,
+            builder: (context, child) {
+              // Adapt system UI overlay to the current theme brightness
+              final brightness = Theme.of(context).brightness;
+              SystemChrome.setSystemUIOverlayStyle(
+                SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: brightness == Brightness.light
+                      ? Brightness.dark
+                      : Brightness.light,
+                  systemNavigationBarColor: brightness == Brightness.light
+                      ? const Color(0xFFF5F5F5)
+                      : const Color(0xFF1C1B1F),
+                  systemNavigationBarIconBrightness: brightness == Brightness.light
+                      ? Brightness.dark
+                      : Brightness.light,
+                ),
+              );
+              return child ?? const SizedBox.shrink();
+            },
           );
         },
       ),
@@ -138,11 +158,31 @@ class PhiaApp extends StatelessWidget {
     }
   }
 
-  /// Helper to build a MaterialPageRoute.
-  MaterialPageRoute _buildRoute(Widget page, RouteSettings settings) {
-    return MaterialPageRoute(
-      builder: (_) => page,
+  /// Helper to build a custom page route with fade+slide transition.
+  PageRouteBuilder _buildRoute(Widget page, RouteSettings settings) {
+    return PageRouteBuilder(
+      pageBuilder: (context, animation, secondaryAnimation) => page,
       settings: settings,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = Offset(0.03, 0.0);
+        const end = Offset.zero;
+        const curve = Curves.easeOutCubic;
+
+        final tween = Tween(begin: begin, end: end)
+            .chain(CurveTween(curve: curve));
+        final fadeTween = Tween<double>(begin: 0.0, end: 1.0)
+            .chain(CurveTween(curve: curve));
+
+        return SlideTransition(
+          position: animation.drive(tween),
+          child: FadeTransition(
+            opacity: animation.drive(fadeTween),
+            child: child,
+          ),
+        );
+      },
+      transitionDuration: const Duration(milliseconds: 250),
+      reverseTransitionDuration: const Duration(milliseconds: 200),
     );
   }
 }

@@ -848,7 +848,7 @@ class DatabaseService {
       final todayStr =
           '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
       final todayCount = Sqflite.firstIntValue(await db.rawQuery(
-            "SELECT COUNT(*) FROM surveys WHERE createdBy = ? AND createdAt LIKE ? AND isDeleted = 0",
+            'SELECT COUNT(*) FROM surveys WHERE createdBy = ? AND createdAt LIKE ? AND isDeleted = 0',
             [userId, '$todayStr%'],
           )) ??
           0;

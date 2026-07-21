@@ -141,7 +141,7 @@ class AuditService {
 
       return snapshot.docs.map((doc) {
         return AuditLogModel.fromFirestore(
-          doc.data() as Map<String, dynamic>,
+          doc.data(),
           doc.id,
         );
       }).toList();

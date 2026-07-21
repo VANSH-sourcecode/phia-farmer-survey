@@ -1,12 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:phia_farmer_survey/config/theme/app_animations.dart';
+import 'package:phia_farmer_survey/config/theme/app_elevations.dart';
+import 'package:phia_farmer_survey/config/theme/app_opacity.dart';
+import 'package:phia_farmer_survey/config/theme/app_radius.dart';
+import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
+import 'package:phia_farmer_survey/config/theme/app_typography.dart';
 
 /// Visual variant of [AppButton].
-///
-/// Extend with `destructive`, `success`, etc. by adding entries here and
-/// mapping their loader colours inside [_Loader].
-/// ponytail: loading-state spinner colour is a derived feel — move to a
-/// ThemeData extension when Flutter supports spinner theming natively.
-enum AppButtonVariant { filled, outlined, text }
+enum AppButtonVariant {
+  /// Solid brand fill — highest emphasis.
+  primary,
+
+  /// Soft tonal fill — medium emphasis.
+  secondary,
+
+  /// Border-only — medium emphasis alternative.
+  outlined,
+
+  /// Text-only — low emphasis.
+  text,
+
+  /// Red-tinted for destructive actions.
+  destructive,
+}
 
 /// Predefined size for [AppButton].
 enum AppButtonSize {
@@ -14,39 +30,35 @@ enum AppButtonSize {
   medium,
   large;
 
-  double get height {
-    return switch (this) {
-      AppButtonSize.small => 36,
-      AppButtonSize.medium => 44,
-      AppButtonSize.large => 52,
-    };
-  }
+  double get height => switch (this) {
+        AppButtonSize.small => 36,
+        AppButtonSize.medium => 44,
+        AppButtonSize.large => 52,
+      };
 }
 
-/// Single reusable button widget.
+/// Premium reusable button with Terra design language.
 ///
-/// Delegates visual styling (colors, shape, text style) to
-/// [ThemeData]'s `FilledButtonTheme`, `OutlinedButtonTheme`,
-/// and `TextButtonTheme`. Controls only layout (size, expanded width)
-/// and behaviour (loading disables the button).
+/// Supports 5 variants, 3 sizes, loading, disabled, icon, and full-width.
+/// Animations: press scale, ripple (via Material theming), elevation shift.
 ///
 /// Usage:
 /// ```dart
 /// AppButton(
-///   label: 'Save',
-///   onPressed: _save,
-///   variant: AppButtonVariant.filled,
+///   label: 'Submit Survey',
+///   onPressed: _submit,
+///   variant: AppButtonVariant.primary,
 ///   loading: _saving,
-///   leading: Icon(Icons.save),
 ///   expanded: true,
+///   leading: Icon(Icons.send),
 /// )
 /// ```
-class AppButton extends StatelessWidget {
+class AppButton extends StatefulWidget {
   const AppButton({
     super.key,
     required this.label,
     required this.onPressed,
-    this.variant = AppButtonVariant.filled,
+    this.variant = AppButtonVariant.primary,
     this.size = AppButtonSize.medium,
     this.leading,
     this.trailing,
@@ -63,91 +75,225 @@ class AppButton extends StatelessWidget {
   final bool loading;
   final bool expanded;
 
-  VoidCallback? get _effectiveOnPressed => loading ? null : onPressed;
+  @override
+  State<AppButton> createState() => _AppButtonState();
+}
+
+class _AppButtonState extends State<AppButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _scaleCtrl;
+  late Animation<double> _scaleAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _scaleCtrl = AnimationController(
+      vsync: this,
+      duration: AppAnimations.fastest,
+      lowerBound: 0.95,
+      upperBound: 1.0,
+    );
+    _scaleAnim = CurvedAnimation(parent: _scaleCtrl, curve: Curves.easeOut);
+    _scaleCtrl.value = 1.0;
+  }
+
+  @override
+  void dispose() {
+    _scaleCtrl.dispose();
+    super.dispose();
+  }
+
+  VoidCallback? get _effectiveOnPressed =>
+      widget.loading ? null : widget.onPressed;
+
+  void _handleTapDown(TapDownDetails _) => _scaleCtrl.reverse();
+  void _handleTapUp(TapUpDetails _) => _scaleCtrl.forward();
+  void _handleTapCancel() => _scaleCtrl.forward();
 
   @override
   Widget build(BuildContext context) {
-    final Widget button = switch (variant) {
-      AppButtonVariant.filled => FilledButton(
+    final cs = Theme.of(context).colorScheme;
+    final disabled = widget.loading || widget.onPressed == null;
+
+    final Widget button = switch (widget.variant) {
+      AppButtonVariant.primary => FilledButton(
           onPressed: _effectiveOnPressed,
-          style: _sizeStyle,
-          child: _buildContent(context),
+          style: _style(cs, disabled),
+          child: _content(cs),
+        ),
+      AppButtonVariant.secondary => FilledButton.tonal(
+          onPressed: _effectiveOnPressed,
+          style: _style(cs, disabled),
+          child: _content(cs),
         ),
       AppButtonVariant.outlined => OutlinedButton(
           onPressed: _effectiveOnPressed,
-          style: _sizeStyle,
-          child: _buildContent(context),
+          style: _style(cs, disabled),
+          child: _content(cs),
         ),
       AppButtonVariant.text => TextButton(
           onPressed: _effectiveOnPressed,
-          style: _sizeStyle,
-          child: _buildContent(context),
+          style: _style(cs, disabled),
+          child: _content(cs),
+        ),
+      AppButtonVariant.destructive => FilledButton(
+          onPressed: _effectiveOnPressed,
+          style: _destructiveStyle(cs, disabled),
+          child: _content(cs),
         ),
     };
 
-    if (expanded) {
-      return SizedBox(width: double.infinity, child: button);
-    }
-    return button;
+    final sized = SizedBox(
+      width: widget.expanded ? double.infinity : null,
+      height: widget.size.height,
+      child: button,
+    );
+
+    return GestureDetector(
+      onTapDown: disabled ? null : _handleTapDown,
+      onTapUp: disabled ? null : _handleTapUp,
+      onTapCancel: disabled ? null : _handleTapCancel,
+      child: AnimatedBuilder(
+        animation: _scaleAnim,
+        builder: (context, child) => Transform.scale(
+          scale: _scaleAnim.value,
+          child: child,
+        ),
+        child: sized,
+      ),
+    );
   }
 
-  Widget _buildContent(BuildContext context) {
-    if (loading) {
-      return _Loader(size: size, variant: variant);
+  Widget _content(ColorScheme cs) {
+    final color = _textColor(cs);
+    final style = AppTypography.textTheme.labelLarge?.copyWith(
+      fontWeight: AppTypography.semiBold,
+      color: color,
+    );
+
+    if (widget.loading) {
+      return _Loader(size: widget.size, color: color);
     }
 
-    final hasLeading = leading != null;
-    final hasTrailing = trailing != null;
+    final hasLeading = widget.leading != null;
+    final hasTrailing = widget.trailing != null;
 
-    // Plain text — no row wrapper needed.
     if (!hasLeading && !hasTrailing) {
-      return Text(label);
+      return Text(widget.label, style: style);
     }
 
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (hasLeading) leading!,
-        if (hasLeading && label.isNotEmpty) const SizedBox(width: 8),
-        if (label.isNotEmpty)
+        if (hasLeading) widget.leading!,
+        if (hasLeading) const SizedBox(width: AppSpacing.xs),
+        if (widget.label.isNotEmpty)
           Flexible(
-            child: Text(label, overflow: TextOverflow.ellipsis),
+            child: Text(widget.label, style: style, overflow: TextOverflow.ellipsis),
           ),
-        if (hasTrailing && label.isNotEmpty) const SizedBox(width: 8),
-        if (hasTrailing) trailing!,
+        if (hasTrailing) const SizedBox(width: AppSpacing.xs),
+        if (hasTrailing) widget.trailing!,
       ],
     );
   }
 
-  ButtonStyle? get _sizeStyle {
-    return ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(Size(0, size.height)),
+  Color _textColor(ColorScheme cs) => switch (widget.variant) {
+        AppButtonVariant.primary => cs.onPrimary,
+        AppButtonVariant.secondary => cs.onSecondaryContainer,
+        AppButtonVariant.outlined => cs.primary,
+        AppButtonVariant.text => cs.primary,
+        AppButtonVariant.destructive => cs.onError,
+      };
+
+  ButtonStyle? _style(ColorScheme cs, bool disabled) {
+    final base = switch (widget.variant) {
+      AppButtonVariant.primary => FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.size == AppButtonSize.small
+                ? AppSpacing.md
+                : AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          elevation: disabled ? 0 : AppElevations.sm,
+        ),
+      AppButtonVariant.secondary => FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.size == AppButtonSize.small
+                ? AppSpacing.md
+                : AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          elevation: disabled ? 0 : AppElevations.sm,
+        ),
+      AppButtonVariant.outlined => OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.size == AppButtonSize.small
+                ? AppSpacing.md
+                : AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          side: BorderSide(color: cs.outline, width: 1.5),
+        ),
+      AppButtonVariant.text => TextButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.size == AppButtonSize.small
+                ? AppSpacing.sm
+                : AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+        ),
+      AppButtonVariant.destructive => FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.size == AppButtonSize.small
+                ? AppSpacing.md
+                : AppSpacing.lg,
+            vertical: AppSpacing.sm,
+          ),
+          elevation: disabled ? 0 : AppElevations.sm,
+        ),
+    };
+
+    return base.copyWith(
+      minimumSize: WidgetStatePropertyAll(Size(0, widget.size.height)),
+    );
+  }
+
+  ButtonStyle? _destructiveStyle(ColorScheme cs, bool disabled) {
+    return FilledButton.styleFrom(
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.fullRadius),
+      padding: EdgeInsets.symmetric(
+        horizontal:
+            widget.size == AppButtonSize.small ? AppSpacing.md : AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
+      elevation: disabled ? 0 : AppElevations.sm,
+      backgroundColor: cs.error,
+      foregroundColor: cs.onError,
+      disabledBackgroundColor: cs.error.withValues(alpha: AppOpacity.disabledBackground),
+      disabledForegroundColor: cs.onError.withValues(alpha: AppOpacity.disabled),
+    ).copyWith(
+      minimumSize: WidgetStatePropertyAll(Size(0, widget.size.height)),
     );
   }
 }
 
-/// Internal loading spinner.
-///
-/// Sized to the button's height and coloured to match the variant's
-/// foreground text colour from the ambient colour scheme.
+/// Internal loading spinner sized to button height.
 class _Loader extends StatelessWidget {
-  const _Loader({required this.size, required this.variant});
-
+  const _Loader({required this.size, required this.color});
   final AppButtonSize size;
-  final AppButtonVariant variant;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (variant) {
-      AppButtonVariant.filled => Theme.of(context).colorScheme.onPrimary,
-      AppButtonVariant.outlined => Theme.of(context).colorScheme.primary,
-      AppButtonVariant.text => Theme.of(context).colorScheme.primary,
-    };
-
     final h = size.height;
     return SizedBox(
-      width: h * 0.5,
-      height: h * 0.5,
+      width: h * 0.45,
+      height: h * 0.45,
       child: CircularProgressIndicator(
         strokeWidth: h * 0.055,
         color: color,

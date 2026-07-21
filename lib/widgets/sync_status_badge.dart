@@ -20,27 +20,20 @@ class SyncStatusBadge extends StatelessWidget {
     final status = SyncStatus.fromString(syncStatusString);
 
     if (compact) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: status.color.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(12),
+      return Chip(
+        avatar: Icon(status.icon, size: 14, color: status.color),
+        label: Text(
+          status.displayName,
+          style: TextStyle(
+            color: status.color,
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(status.icon, size: 14, color: status.color),
-            const SizedBox(width: 4),
-            Text(
-              status.displayName,
-              style: TextStyle(
-                color: status.color,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+        backgroundColor: status.color.withValues(alpha: 0.08),
+        side: BorderSide(color: status.color.withValues(alpha: 0.3)),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       );
     }
 
@@ -54,8 +47,8 @@ class SyncStatusBadge extends StatelessWidget {
           fontWeight: FontWeight.w600,
         ),
       ),
-      backgroundColor: status.color.withOpacity(0.08),
-      side: BorderSide(color: status.color.withOpacity(0.3)),
+      backgroundColor: status.color.withValues(alpha: 0.08),
+      side: BorderSide(color: status.color.withValues(alpha: 0.3)),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );

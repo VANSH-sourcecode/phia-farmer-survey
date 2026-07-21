@@ -98,7 +98,7 @@ class SyncService {
 
     // Periodic sync.
     _periodicSyncTimer = Timer.periodic(
-      Duration(minutes: AppConstants.periodicSyncIntervalMinutes),
+      const Duration(minutes: AppConstants.periodicSyncIntervalMinutes),
       (_) => performFullSync(),
     );
 
@@ -382,7 +382,7 @@ class SyncService {
       for (final doc in querySnapshot.docs) {
         try {
           final serverSurvey = SurveyModel.fromFirestore(
-            doc.data() as Map<String, dynamic>,
+            doc.data(),
             doc.id,
           );
 
@@ -464,11 +464,11 @@ class SyncService {
   /// Retries uploading a single survey if it is still in a retryable state.
   Future<void> _retrySingleSurvey(String surveyId) async {
     if (_isSyncing) {
-      AppLogger.debug(_tag, 'Retry skipped for ${surveyId} — full sync in progress');
+      AppLogger.debug(_tag, 'Retry skipped for $surveyId — full sync in progress');
       return;
     }
     if (!ConnectivityService.instance.isConnected) {
-    AppLogger.debug(_tag, 'Retry skipped for ${surveyId} - device offline',
+    AppLogger.debug(_tag, 'Retry skipped for $surveyId - device offline',
       );
       return;
     }

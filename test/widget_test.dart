@@ -4,7 +4,6 @@
 // verifies the widget tree builds without throwing. It does not exercise
 // Firebase or network flows (those run only on real devices).
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:phia_farmer_survey/app.dart';

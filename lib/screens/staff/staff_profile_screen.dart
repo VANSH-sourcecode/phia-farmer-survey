@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
-import 'package:phia_farmer_survey/config/theme/app_colors.dart';
+import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
+import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/app_card.dart';
+import 'package:phia_farmer_survey/core/widgets/app_snackbar.dart';
 import 'package:phia_farmer_survey/services/auth_service.dart';
 import 'package:phia_farmer_survey/utils/formatters.dart';
 
 /// Staff profile screen with account info and password change.
-class StaffProfileScreen extends StatefulWidget {
+class StaffProfileScreen extends StatelessWidget {
   const StaffProfileScreen({super.key});
 
-  @override
-  State<StaffProfileScreen> createState() => _StaffProfileScreenState();
-}
-
-class _StaffProfileScreenState extends State<StaffProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -23,56 +21,70 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
     if (user == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Profile')),
-        body: const Center(child: Text('Not signed in')),
+        body: Semantics(
+          label: 'Not signed in',
+          child: const Center(child: Text('Not signed in')),
+        ),
       );
     }
+
+    final initial = user.displayName.isNotEmpty
+        ? user.displayName[0].toUpperCase()
+        : 'S';
 
     return Scaffold(
       appBar: AppBar(title: const Text('My Profile')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          // Profile header
+          // ── Profile header ─────────────────────────────────────────────
           Center(
-            child: Column(
-              children: [
-                CircleAvatar(
-                  radius: 40,
-                  backgroundColor: AppColors.primaryGreen.withOpacity(0.1),
-                  child: Text(
-                    user.displayName.isNotEmpty
-                        ? user.displayName[0].toUpperCase()
-                        : 'S',
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryGreen,
+            child: Semantics(
+              label: 'Profile picture for ${user.displayName}',
+              child: Column(
+                children: [
+                  CircleAvatar(
+                    radius: 40,
+                    backgroundColor:
+                        theme.colorScheme.primary.withValues(alpha: 0.1),
+                    child: Text(
+                      initial,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: AppTypography.bold,
+                        color: theme.colorScheme.primary,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  user.displayName,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    user.displayName,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: AppTypography.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Chip(
-                  label: Text(
-                    user.role.toUpperCase(),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Chip(
+                    label: Text(
+                      user.role.toUpperCase(),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: AppTypography.semiBold,
+                      ),
+                    ),
+                    backgroundColor:
+                        theme.colorScheme.primary.withValues(alpha: 0.1),
+                    side: BorderSide(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                    ),
                   ),
-                  backgroundColor: AppColors.primaryGreen.withOpacity(0.1),
-                  side: BorderSide(color: AppColors.primaryGreen.withOpacity(0.3)),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.lg),
 
-          // Details
-          Card(
+          // ── Details ────────────────────────────────────────────────────
+          AppCard(
+            variant: AppCardVariant.filled,
             child: Column(
               children: [
                 _ProfileTile(
@@ -88,7 +100,7 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
                 ),
                 const Divider(height: 1),
                 _ProfileTile(
-                  icon: Icons.login,
+                  icon: Icons.login_rounded,
                   title: 'Last Login',
                   value: user.lastLoginAt != null
                       ? AppFormatters.formatDateTime(user.lastLoginAt!)
@@ -103,10 +115,10 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.md),
 
-          // Actions
-          Card(
+          // ── Actions ────────────────────────────────────────────────────
+          AppCard(
             child: ListTile(
               leading: const Icon(Icons.lock_outlined),
               title: const Text('Change Password'),
@@ -126,84 +138,124 @@ class _StaffProfileScreenState extends State<StaffProfileScreen> {
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Change Password'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: currentCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Current Password'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: newCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'New Password'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: confirmCtrl,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'Confirm New Password'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (newCtrl.text != confirmCtrl.text) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Passwords do not match')),
-                );
-                return;
-              }
-              if (newCtrl.text.length < 6) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                      content:
-                          Text('Password must be at least 6 characters')),
-                );
-                return;
-              }
-              try {
-                await AuthService.instance.changePassword(
-                  currentCtrl.text,
-                  newCtrl.text,
-                );
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: const Text('Password changed successfully'),
-                      backgroundColor: Colors.green.shade700,
-                    ),
-                  );
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(e.toString()),
-                      backgroundColor: Colors.red.shade700,
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text('Change'),
-          ),
-        ],
+      builder: (ctx) => _PasswordDialog(
+        currentCtrl: currentCtrl,
+        newCtrl: newCtrl,
+        confirmCtrl: confirmCtrl,
       ),
     );
   }
 }
 
+/// Password change dialog with loading guard against double-submit.
+class _PasswordDialog extends StatefulWidget {
+  final TextEditingController currentCtrl;
+  final TextEditingController newCtrl;
+  final TextEditingController confirmCtrl;
+
+  const _PasswordDialog({
+    required this.currentCtrl,
+    required this.newCtrl,
+    required this.confirmCtrl,
+  });
+
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  bool _isChanging = false;
+
+  @override
+  void dispose() {
+    widget.currentCtrl.dispose();
+    widget.newCtrl.dispose();
+    widget.confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleChange() async {
+    if (_isChanging) return;
+
+    final newText = widget.newCtrl.text;
+    final confirmText = widget.confirmCtrl.text;
+
+    if (newText != confirmText) {
+      AppSnackbar.warning(context, 'Passwords do not match');
+      return;
+    }
+    if (newText.length < 6) {
+      AppSnackbar.warning(
+          context, 'Password must be at least 6 characters');
+      return;
+    }
+
+    setState(() => _isChanging = true);
+
+    try {
+      await AuthService.instance.changePassword(
+        widget.currentCtrl.text,
+        newText,
+      );
+      if (mounted) {
+        AppSnackbar.success(context, 'Password changed successfully');
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      setState(() => _isChanging = false);
+      if (mounted) {
+        AppSnackbar.error(context, e.toString());
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Change Password'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: widget.currentCtrl,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Current Password'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: widget.newCtrl,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'New Password'),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          TextField(
+            controller: widget.confirmCtrl,
+            obscureText: true,
+            decoration: const InputDecoration(labelText: 'Confirm New Password'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isChanging ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _handleChange,
+          child: _isChanging
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Change'),
+        ),
+      ],
+    );
+  }
+}
+
+/// A profile information row with icon, title, and value.
 class _ProfileTile extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -217,16 +269,15 @@ class _ProfileTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ListTile(
-      leading: Icon(icon, color: AppColors.primaryGreen),
+      leading: Icon(icon, color: theme.colorScheme.primary),
       title: Text(title,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant)),
       subtitle: Text(value,
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(fontWeight: FontWeight.w500)),
+          style: theme.textTheme.bodyMedium
+              ?.copyWith(fontWeight: AppTypography.medium)),
     );
   }
 }

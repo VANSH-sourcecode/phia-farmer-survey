@@ -66,7 +66,7 @@ void main() {
     // dashboard's 150px must not overflow; assert slightly above the floor too.
     await tester.binding.setSurfaceSize(const Size(360, 640));
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         home: Scaffold(
           body: SizedBox(
             height: 140,

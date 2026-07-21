@@ -1,13 +1,15 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
+import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/app_card.dart';
+import 'package:phia_farmer_survey/core/widgets/status_badge.dart';
 import 'package:phia_farmer_survey/models/survey_model.dart';
 import 'package:phia_farmer_survey/providers/survey_provider.dart';
-import 'package:phia_farmer_survey/config/theme/app_colors.dart';
 import 'package:phia_farmer_survey/utils/formatters.dart';
-import 'package:phia_farmer_survey/widgets/sync_status_badge.dart';
 
-/// Read-only survey detail view for staff members.
+/// Read-only survey detail view for staff members — Terra design.
 class SurveyDetailScreen extends StatefulWidget {
   final String surveyId;
   const SurveyDetailScreen({super.key, required this.surveyId});
@@ -39,6 +41,8 @@ class _SurveyDetailScreenState extends State<SurveyDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     if (_isLoading) {
       return Scaffold(
         appBar: AppBar(title: const Text('Survey Details')),
@@ -53,154 +57,238 @@ class _SurveyDetailScreenState extends State<SurveyDetailScreen> {
       );
     }
 
-    final survey = _survey!;
-    final theme = Theme.of(context);
+    final s = _survey!;
+    final status = _badgeVariant(s.syncStatus);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Survey Details'),
         actions: [
-          SyncStatusBadge(syncStatusString: survey.syncStatus),
-          const SizedBox(width: 8),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: StatusBadge(
+              variant: status,
+              label: _statusLabel(s.syncStatus),
+            ),
+          ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.xxxl,
+        ),
         children: [
-          // Farmer photo
-          if (survey.photoLocalPath != null || survey.photoUrl != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: survey.photoLocalPath != null &&
-                      File(survey.photoLocalPath!).existsSync()
-                  ? Image.file(
-                      File(survey.photoLocalPath!),
-                      height: 220,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    )
-                  : survey.photoUrl != null
-                      ? Image.network(
-                          survey.photoUrl!,
-                          height: 220,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            height: 220,
-                            color: Colors.grey.shade200,
-                            child: const Center(
-                              child: Icon(Icons.image_not_supported, size: 48),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+          // ── Farmer photo ──────────────────────────────────────────
+          if (s.photoLocalPath != null || s.photoUrl != null) ...[
+            AppCard(
+              variant: AppCardVariant.outlined,
+              clipBehavior: Clip.antiAlias,
+              padding: EdgeInsets.zero,
+              child: _buildPhoto(theme),
             ),
-          const SizedBox(height: 20),
-
-          // Farmer Info
-          _SectionTitle('Farmer Information'),
-          _DetailRow('Survey ID', survey.surveyId.substring(0, 8).toUpperCase()),
-          _DetailRow('Farmer Name', survey.farmerName),
-          if (survey.fatherName != null && survey.fatherName!.isNotEmpty)
-            _DetailRow("Father's Name", survey.fatherName!),
-          _DetailRow('Gender', survey.gender),
-          _DetailRow('Mobile', survey.mobileNumber),
-          if (survey.maskedAadhaar != null)
-            _DetailRow('Aadhaar', survey.maskedAadhaar!),
-          const Divider(height: 32),
-
-          // Location
-          _SectionTitle('Location'),
-          _DetailRow('Village', survey.village),
-          _DetailRow('Panchayat', survey.panchayat),
-          _DetailRow('Block', survey.block),
-          _DetailRow('District', survey.district),
-          _DetailRow('State', survey.state),
-          if (survey.latitude != null && survey.longitude != null)
-            _DetailRow(
-              'GPS',
-              '${survey.latitude!.toStringAsFixed(6)}, ${survey.longitude!.toStringAsFixed(6)}',
-            ),
-          const Divider(height: 32),
-
-          // Land
-          _SectionTitle('Land Information'),
-          _DetailRow('Land Area', '${survey.landArea} ${survey.landUnit}'),
-          _DetailRow('Primary Crop', survey.primaryCrop),
-          if (survey.remarks != null && survey.remarks!.isNotEmpty) ...[
-            const Divider(height: 32),
-            _SectionTitle('Remarks'),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(survey.remarks!, style: theme.textTheme.bodyMedium),
-            ),
+            const SizedBox(height: AppSpacing.lg),
           ],
-          const Divider(height: 32),
 
-          // Meta
-          _SectionTitle('Metadata'),
-          _DetailRow('Created By', survey.createdByName),
-          _DetailRow('Created At', AppFormatters.formatDateTime(survey.createdAt)),
-          _DetailRow('Updated At', AppFormatters.formatDateTime(survey.updatedAt)),
-          if (survey.submittedAt != null)
-            _DetailRow('Submitted At',
-                AppFormatters.formatDateTime(survey.submittedAt!)),
-          if (survey.lastSyncedAt != null)
-            _DetailRow('Last Synced',
-                AppFormatters.formatDateTime(survey.lastSyncedAt!)),
-          const SizedBox(height: 32),
+          // ── Farmer Information ────────────────────────────────────
+          _SectionCard(
+            title: 'Farmer Information',
+            children: [
+              _Row(label: 'Name', value: s.farmerName),
+              if (s.fatherName != null && s.fatherName!.isNotEmpty)
+                _Row(label: "Father's Name", value: s.fatherName!),
+              _Row(label: 'Gender', value: s.gender),
+              _Row(label: 'Mobile', value: s.mobileNumber),
+              _Row(label: 'Aadhaar', value: s.maskedAadhaar ?? '—'),
+              _Row(label: 'Survey ID',
+                  value: s.surveyId.substring(0, 8).toUpperCase()),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // ── Location ──────────────────────────────────────────────
+          _SectionCard(
+            title: 'Location',
+            children: [
+              _Row(label: 'Village', value: s.village),
+              _Row(label: 'Panchayat', value: s.panchayat),
+              _Row(label: 'Block', value: s.block),
+              _Row(label: 'District', value: s.district),
+              _Row(label: 'State', value: s.state),
+              if (s.latitude != null && s.longitude != null)
+                _Row(
+                  label: 'GPS',
+                  value:
+                      '${s.latitude!.toStringAsFixed(6)}, ${s.longitude!.toStringAsFixed(6)}',
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // ── Land Information ──────────────────────────────────────
+          _SectionCard(
+            title: 'Land Information',
+            children: [
+              _Row(label: 'Area', value: '${s.landArea} ${s.landUnit}'),
+              _Row(label: 'Primary Crop', value: s.primaryCrop),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+
+          // ── Remarks ───────────────────────────────────────────────
+          if (s.remarks != null && s.remarks!.isNotEmpty) ...[
+            _SectionCard(
+              title: 'Remarks',
+              children: [
+                Text(s.remarks!,
+                    style: theme.textTheme.bodyMedium),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+
+          // ── Metadata ──────────────────────────────────────────────
+          _SectionCard(
+            title: 'Metadata',
+            children: [
+              _Row(label: 'Created By', value: s.createdByName),
+              _Row(label: 'Created',
+                  value: AppFormatters.formatDateTime(s.createdAt)),
+              _Row(label: 'Updated',
+                  value: AppFormatters.formatDateTime(s.updatedAt)),
+              if (s.submittedAt != null)
+                _Row(label: 'Submitted',
+                    value: AppFormatters.formatDateTime(s.submittedAt!)),
+              if (s.lastSyncedAt != null)
+                _Row(label: 'Last Synced',
+                    value: AppFormatters.formatDateTime(s.lastSyncedAt!)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhoto(ThemeData theme) {
+    final s = _survey!;
+    if (s.photoLocalPath != null && File(s.photoLocalPath!).existsSync()) {
+      return Image.file(
+        File(s.photoLocalPath!),
+        height: 220,
+        width: double.infinity,
+        fit: BoxFit.cover,
+      );
+    }
+    if (s.photoUrl != null) {
+      return Image.network(
+        s.photoUrl!,
+        height: 220,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => Container(
+          height: 220,
+          color: theme.colorScheme.surfaceContainerHighest,
+          child: const Center(
+            child: Icon(Icons.image_not_supported_rounded, size: 48),
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  BadgeVariant _badgeVariant(String status) {
+    switch (status) {
+      case 'synced':
+        return BadgeVariant.success;
+      case 'failed':
+        return BadgeVariant.error;
+      case 'pending':
+      case 'syncing':
+        return BadgeVariant.warning;
+      default:
+        return BadgeVariant.neutral;
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status) {
+      case 'local':
+        return 'Draft';
+      case 'pending':
+        return 'Pending';
+      case 'syncing':
+        return 'Syncing';
+      case 'synced':
+        return 'Synced';
+      case 'failed':
+        return 'Failed';
+      default:
+        return status;
+    }
+  }
+}
+
+// ── Reusable section card ────────────────────────────────────────────────
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final List<Widget> children;
+
+  const _SectionCard({required this.title, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      variant: AppCardVariant.filled,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: AppTypography.semiBold,
+                ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ...children,
         ],
       ),
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  const _SectionTitle(this.title);
+// ── Key-value row ────────────────────────────────────────────────────────
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: AppColors.primaryGreen,
-            ),
-      ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
+class _Row extends StatelessWidget {
   final String label;
   final String value;
-  const _DetailRow(this.label, this.value);
+
+  const _Row({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 120,
+            width: 110,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: AppTypography.medium,
+              ),
             ),
           ),
         ],

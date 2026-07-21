@@ -98,7 +98,6 @@ class SurveyProvider extends ChangeNotifier {
       // For admin, we pass an empty userId or use a different query
       // The database service handles this through getSurveysByUser
       // For admin view, we query without userId filter
-      final db = await DatabaseService.instance;
       _surveys = await _loadAdminSurveys(
         status: status,
         syncStatus: syncStatus,
@@ -119,6 +118,7 @@ class SurveyProvider extends ChangeNotifier {
   /// Loads draft surveys for a user.
   Future<void> loadDraftSurveys(String userId) async {
     _isLoading = true;
+    _error = null;
     notifyListeners();
 
     try {
@@ -164,13 +164,22 @@ class SurveyProvider extends ChangeNotifier {
 
   /// Loads admin dashboard statistics.
   Future<void> loadAdminDashboardStats() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
     try {
       _adminDashboardStats =
           await DatabaseService.instance.getAdminDashboardStats();
       notifyListeners();
     } catch (e) {
-      AppLogger.error(_tag, 'Failed to load admin stats: $e');
+      _error = 'Failed to load dashboard statistics: $e';
+      AppLogger.error(_tag, _error!);
+      notifyListeners();
     }
+
+    _isLoading = false;
+    notifyListeners();
   }
 
   /// Retrieves a single survey by ID.

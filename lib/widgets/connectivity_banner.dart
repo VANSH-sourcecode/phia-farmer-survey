@@ -1,38 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:phia_farmer_survey/providers/connectivity_provider.dart';
 
 /// A banner displayed at the top of screens showing connectivity status.
 ///
-/// Shows green when online and red when offline, with an animated
-/// transition between states.
+/// Self-watches [ConnectivityProvider] via Provider and renders
+/// a zero-height box when online or a slim offline banner when
+/// disconnected. Fully respects light and dark mode.
 class ConnectivityBanner extends StatelessWidget {
-  final bool isConnected;
-
-  const ConnectivityBanner({
-    super.key,
-    required this.isConnected,
-  });
+  const ConnectivityBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final isConnected = context.watch<ConnectivityProvider>().isConnected;
+    final theme = Theme.of(context);
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       height: isConnected ? 0 : 32,
       color: isConnected
-          ? Colors.green.shade700
-          : Colors.red.shade700,
+          ? Colors.transparent
+          : theme.colorScheme.error,
       child: isConnected
           ? const SizedBox.shrink()
-          : const Center(
+          : Center(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.cloud_off, color: Colors.white, size: 14),
-                  SizedBox(width: 6),
+                  Icon(
+                    Icons.cloud_off_rounded,
+                    color: theme.colorScheme.onError,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 6),
                   Text(
                     'No internet connection — data saved offline',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onError,
                       fontWeight: FontWeight.w500,
                     ),
                   ),

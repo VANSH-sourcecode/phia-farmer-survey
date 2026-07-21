@@ -2,18 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/config/routes.dart';
 import 'package:phia_farmer_survey/config/theme/app_colors.dart';
+import 'package:phia_farmer_survey/config/theme/app_radius.dart';
+import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
+import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/app_button.dart';
 import 'package:phia_farmer_survey/core/widgets/app_card.dart';
+import 'package:phia_farmer_survey/core/widgets/app_fab.dart';
+import 'package:phia_farmer_survey/core/widgets/app_snackbar.dart';
 import 'package:phia_farmer_survey/core/widgets/section_header.dart';
+import 'package:phia_farmer_survey/core/widgets/confirmation_dialog.dart';
+import 'package:phia_farmer_survey/core/widgets/status_badge.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
 import 'package:phia_farmer_survey/providers/survey_provider.dart';
 import 'package:phia_farmer_survey/providers/sync_provider.dart';
 import 'package:phia_farmer_survey/providers/connectivity_provider.dart';
 import 'package:phia_farmer_survey/widgets/stat_card.dart';
 import 'package:phia_farmer_survey/widgets/connectivity_banner.dart';
-import 'package:phia_farmer_survey/widgets/confirmation_dialog.dart';
 import 'package:phia_farmer_survey/utils/formatters.dart';
 
-/// Staff member's main dashboard.
+/// Staff member's main dashboard — premium Terra design.
 ///
 /// Displays sync status, survey counts, and quick-action tiles
 /// for field data collection.
@@ -40,13 +47,14 @@ class _StaffDashboardState extends State<StaffDashboard> {
   }
 
   Future<void> _handleLogout() async {
-    final confirmed = await ConfirmationDialog.show(
-      context,
+    final confirmed = await AppDialog.show(
+      context: context,
       title: 'Sign Out',
-      message: 'Are you sure you want to sign out?',
+      description: 'Are you sure you want to sign out?',
       confirmLabel: 'Sign Out',
+      cancelLabel: 'Cancel',
+      variant: DialogVariant.danger,
       icon: Icons.logout,
-      confirmColor: Theme.of(context).colorScheme.error,
     );
     if (!confirmed || !mounted) return;
     await context.read<AuthProvider>().signOut();
@@ -60,10 +68,8 @@ class _StaffDashboardState extends State<StaffDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
+    final auth = context.watch<AuthProvider>();
     final surveyProvider = context.watch<SurveyProvider>();
-    final syncProvider = context.watch<SyncProvider>();
-    final connectivityProvider = context.watch<ConnectivityProvider>();
     final theme = Theme.of(context);
     final stats = surveyProvider.staffDashboardStats;
 
@@ -71,65 +77,25 @@ class _StaffDashboardState extends State<StaffDashboard> {
       body: SafeArea(
         child: Column(
           children: [
-            ConnectivityBanner(isConnected: connectivityProvider.isConnected),
+            const ConnectivityBanner(),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async => _loadData(),
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  physics: const AlwaysScrollableScrollPhysics(),
                   children: [
-                    // Welcome header
-                    Row(
-                      children: [
-                        Semantics(
-                          label: authProvider.displayName,
-                          child: CircleAvatar(
-                            radius: 24,
-                            backgroundColor:
-                                theme.colorScheme.primaryContainer,
-                            child: Text(
-                              (authProvider.displayName.isNotEmpty
-                                      ? authProvider.displayName[0]
-                                      : 'S')
-                                  .toUpperCase(),
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Welcome back,',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                              Text(
-                                authProvider.displayName,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        // Sync indicator
-                        _SyncStatusChip(syncProvider: syncProvider),
-                      ],
+                    // ── Welcome greeting ──────────────────────────────
+                    _GreetingCard(
+                      displayName: auth.displayName,
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.lg),
 
-                    // Stats grid
+                    // ── Stats grid ────────────────────────────────────
                     GridView.count(
                       crossAxisCount: 2,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
+                      mainAxisSpacing: AppSpacing.sm,
+                      crossAxisSpacing: AppSpacing.sm,
                       mainAxisExtent: 150,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
@@ -140,9 +106,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                           icon: Icons.assignment_outlined,
                           color: AppColors.primaryGreen,
                           onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.mySurveys,
-                          ),
+                              context, AppRoutes.mySurveys),
                         ),
                         StatCard(
                           label: 'Drafts',
@@ -150,9 +114,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                           icon: Icons.edit_note,
                           color: AppColors.draftColor,
                           onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.draftSurveys,
-                          ),
+                              context, AppRoutes.draftSurveys),
                         ),
                         StatCard(
                           label: 'Pending Sync',
@@ -160,9 +122,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                           icon: Icons.cloud_upload_outlined,
                           color: AppColors.pendingColor,
                           onTap: () => Navigator.pushNamed(
-                            context,
-                            AppRoutes.pendingSync,
-                          ),
+                              context, AppRoutes.pendingSync),
                         ),
                         StatCard(
                           label: 'Synced',
@@ -172,103 +132,50 @@ class _StaffDashboardState extends State<StaffDashboard> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.lg),
 
-                    // Sync info card
-                    AppCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Icon(
-                            connectivityProvider.isConnected
-                                ? Icons.wifi
-                                : Icons.wifi_off,
-                            color: connectivityProvider.isConnected
-                                ? AppColors.syncedColor
-                                : theme.colorScheme.error,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  connectivityProvider.isConnected
-                                      ? 'Online'
-                                      : 'Offline',
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (syncProvider.lastSyncTime != null)
-                                  Text(
-                                    'Last sync: ${AppFormatters.timeAgo(syncProvider.lastSyncTime!)}',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color:
-                                          theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: syncProvider.isSyncing
-                                ? null
-                                : () => syncProvider.triggerManualSync(),
-                            icon: syncProvider.isSyncing
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.sync, size: 18),
-                            label: Text(
-                              syncProvider.isSyncing
-                                  ? 'Syncing...'
-                                  : 'Sync Now',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
+                    // ── Sync status card ──────────────────────────────
+                    const _SyncStatusCard(),
+                    const SizedBox(height: AppSpacing.lg),
 
-                    // Quick actions
-                    const SectionHeader(
-                      title: 'Quick Actions',
-                    ),
-                    _ActionTile(
+                    // ── Quick Actions header ──────────────────────────
+                    const SectionHeader(title: 'Quick Actions'),
+                    const SizedBox(height: AppSpacing.sm),
+
+                    // ── Quick action tiles ────────────────────────────
+                    _QuickActionTile(
                       icon: Icons.assignment_outlined,
                       title: 'My Surveys',
                       subtitle: 'View all your submitted surveys',
+                      color: AppColors.primaryGreen,
                       onTap: () =>
                           Navigator.pushNamed(context, AppRoutes.mySurveys),
                     ),
-                    _ActionTile(
+                    _QuickActionTile(
                       icon: Icons.edit_note,
                       title: 'Draft Surveys',
                       subtitle: 'Continue working on saved drafts',
+                      color: AppColors.draftColor,
                       onTap: () =>
                           Navigator.pushNamed(context, AppRoutes.draftSurveys),
                     ),
-                    _ActionTile(
+                    _QuickActionTile(
                       icon: Icons.cloud_upload_outlined,
                       title: 'Pending Sync',
                       subtitle: 'Surveys waiting to be uploaded',
+                      color: AppColors.pendingColor,
                       onTap: () =>
                           Navigator.pushNamed(context, AppRoutes.pendingSync),
                     ),
-                    _ActionTile(
+                    _QuickActionTile(
                       icon: Icons.person_outline,
                       title: 'My Profile',
                       subtitle: 'View and manage your profile',
+                      color: theme.colorScheme.primary,
                       onTap: () =>
                           Navigator.pushNamed(context, AppRoutes.staffProfile),
                     ),
-                    _ActionTile(
+                    _QuickActionTile(
                       icon: Icons.logout,
                       title: 'Sign Out',
                       subtitle: 'Sign out of your account',
@@ -282,119 +189,268 @@ class _StaffDashboardState extends State<StaffDashboard> {
           ],
         ),
       ),
-      // Large FAB for new survey
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: AppFab(
+        variant: AppFabVariant.extended,
+        icon: const Icon(Icons.add),
+        label: 'New Survey',
         onPressed: () async {
           await Navigator.pushNamed(context, AppRoutes.newSurvey);
           if (mounted) _loadData();
         },
-        icon: const Icon(Icons.add),
-        label: const Text('New Survey'),
+        tooltip: 'Create new survey',
       ),
     );
   }
 }
 
-class _SyncStatusChip extends StatelessWidget {
-  final SyncProvider syncProvider;
-  const _SyncStatusChip({required this.syncProvider});
+// ═══════════════════════════════════════════════════════════════════════════
+// Private sub-widgets
+// ═══════════════════════════════════════════════════════════════════════════
+
+/// Premium greeting card with avatar and welcome text.
+class _GreetingCard extends StatelessWidget {
+  const _GreetingCard({
+    required this.displayName,
+  });
+
+  final String displayName;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final initial = (displayName.isNotEmpty ? displayName[0] : 'S')
+        .toUpperCase();
 
+    return AppCard(
+      variant: AppCardVariant.outlined,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          // Avatar with subtle ring
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: theme.colorScheme.primaryContainer,
+                width: 2,
+              ),
+            ),
+            child: CircleAvatar(
+              radius: 24,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Semantics(
+                label: displayName,
+                child: Text(
+                  initial,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: AppTypography.bold,
+                    color: theme.colorScheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome back,',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  displayName,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: AppTypography.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const _SyncBadge(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact sync status badge — self-watches [SyncProvider].
+class _SyncBadge extends StatelessWidget {
+  const _SyncBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final syncProvider = context.watch<SyncProvider>();
     if (syncProvider.isSyncing) {
-      return Chip(
-        avatar: const SizedBox(
-          width: 14,
-          height: 14,
-          child: CircularProgressIndicator(strokeWidth: 2),
-        ),
-        label: Text(
-          'Syncing',
-          style: theme.textTheme.labelSmall,
-        ),
-        backgroundColor: theme.colorScheme.primaryContainer,
-        side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.3),
-        ),
-        padding: EdgeInsets.zero,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
-      );
+      return const StatusBadge(variant: BadgeVariant.info, label: 'Syncing');
     }
     if (syncProvider.hasPendingSurveys) {
-      return Chip(
-        avatar: const Icon(
-          Icons.cloud_upload_outlined,
-          size: 14,
-          color: AppColors.pendingColor,
-        ),
-        label: Text(
-          '${syncProvider.pendingCount} pending',
-          style: theme.textTheme.labelSmall,
-        ),
-        backgroundColor: AppColors.pendingColor.withValues(alpha: 0.1),
-        side: BorderSide(
-          color: AppColors.pendingColor.withValues(alpha: 0.3),
-        ),
-        padding: EdgeInsets.zero,
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        visualDensity: VisualDensity.compact,
+      return StatusBadge(
+        variant: BadgeVariant.warning,
+        label: '${syncProvider.pendingCount} pending',
       );
+    }
+    if (syncProvider.lastSyncTime != null) {
+      return const StatusBadge(variant: BadgeVariant.success, label: 'Synced');
     }
     return const SizedBox.shrink();
   }
 }
 
-class _ActionTile extends StatelessWidget {
+/// Sync status card — self-watches [ConnectivityProvider] and [SyncProvider].
+class _SyncStatusCard extends StatelessWidget {
+  const _SyncStatusCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final syncProvider = context.watch<SyncProvider>();
+    final connectivity = context.watch<ConnectivityProvider>();
+    final theme = Theme.of(context);
+
+    return AppCard(
+      variant: AppCardVariant.outlined,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: connectivity.isConnected
+                  ? AppColors.syncedColor.withValues(alpha: 0.12)
+                  : theme.colorScheme.error.withValues(alpha: 0.12),
+              borderRadius: AppRadius.smRadius,
+            ),
+            child: Icon(
+              connectivity.isConnected
+                  ? Icons.wifi_rounded
+                  : Icons.wifi_off_rounded,
+              color: connectivity.isConnected
+                  ? AppColors.syncedColor
+                  : theme.colorScheme.error,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  connectivity.isConnected ? 'Online' : 'Offline',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: AppTypography.semiBold,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                if (syncProvider.lastSyncTime != null)
+                  Text(
+                    'Last sync: ${AppFormatters.timeAgo(syncProvider.lastSyncTime!)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const _SyncButton(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sync now button — self-watches [SyncProvider], uses [AppButton].
+class _SyncButton extends StatelessWidget {
+  const _SyncButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final syncProvider = context.watch<SyncProvider>();
+    final isLoading = syncProvider.isSyncing;
+
+    return AppButton(
+      label: 'Sync',
+      variant: AppButtonVariant.secondary,
+      size: AppButtonSize.small,
+      leading: const Icon(Icons.sync_rounded, size: 16),
+      loading: isLoading,
+      onPressed: isLoading
+          ? null
+          : () {
+              syncProvider.triggerManualSync();
+              AppSnackbar.info(context, 'Syncing...');
+            },
+    );
+  }
+}
+
+/// A quick-action tile with icon container, title, subtitle, and chevron.
+class _QuickActionTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  final Color? color;
+  final Color color;
 
-  const _ActionTile({
+  const _QuickActionTile({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.color,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tileColor = color ?? theme.colorScheme.primary;
 
-    return AppCard(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: tileColor.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, color: tileColor, size: 24),
-        ),
-        title: Text(
-          title,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        trailing: Icon(
-          Icons.chevron_right,
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: AppCard(
         onTap: onTap,
+        child: ListTile(
+          leading: Container(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: AppRadius.smRadius,
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          title: Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: AppTypography.semiBold,
+              letterSpacing: 0.1,
+            ),
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              subtitle,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          trailing: Icon(
+            Icons.chevron_right_rounded,
+            color: theme.colorScheme.onSurfaceVariant,
+            size: 20,
+          ),
+          onTap: onTap,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
+        ),
       ),
     );
   }

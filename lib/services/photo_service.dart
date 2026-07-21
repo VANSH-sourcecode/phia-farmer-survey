@@ -94,7 +94,7 @@ class PhotoService {
 
       // Resize if needed, maintaining aspect ratio
       img.Image resized;
-      final maxDim = AppConstants.photoMaxDimension;
+      const maxDim = AppConstants.photoMaxDimension;
 
       if (image.width > maxDim || image.height > maxDim) {
         if (image.width >= image.height) {
