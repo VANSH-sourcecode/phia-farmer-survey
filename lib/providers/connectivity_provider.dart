@@ -6,7 +6,7 @@ import 'package:phia_farmer_survey/services/connectivity_service.dart';
 ///
 /// Thin wrapper around [ConnectivityService] for use with Provider.
 class ConnectivityProvider extends ChangeNotifier {
-  bool _isConnected = false;
+  bool _isConnected = true;
   StreamSubscription<bool>? _subscription;
 
   /// Whether the device is currently connected to the internet.

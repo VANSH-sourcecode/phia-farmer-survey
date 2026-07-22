@@ -4,6 +4,7 @@ import 'package:phia_farmer_survey/config/routes.dart';
 import 'package:phia_farmer_survey/config/theme/app_radius.dart';
 import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
 import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/animated_entry.dart';
 import 'package:phia_farmer_survey/core/widgets/app_card.dart';
 import 'package:phia_farmer_survey/core/widgets/app_fab.dart';
 import 'package:phia_farmer_survey/core/widgets/confirmation_dialog.dart';
@@ -99,62 +100,92 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     const _SyncBanner(),
                     const SizedBox(height: AppSpacing.md),
 
-                    _AdminGreetingCard(onLogout: _handleLogout),
+                    AnimatedEntry(
+                      index: 0,
+                      child: _AdminGreetingCard(onLogout: _handleLogout),
+                    ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    const _StatsGrid(),
+                    const AnimatedEntry(
+                      index: 1,
+                      child: _StatsGrid(),
+                    ),
                     const SizedBox(height: AppSpacing.lg),
 
-                    const SectionHeader(title: 'Management'),
+                    const AnimatedEntry(
+                      index: 2,
+                      child: SectionHeader(title: 'Management'),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
-                    _AdminActionTile(
-                      icon: Icons.assignment_outlined,
-                      title: 'All Surveys',
-                      subtitle: 'View and manage all survey data',
-                      onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.allSurveys),
+                    AnimatedEntry(
+                      index: 3,
+                      child: _AdminActionTile(
+                        icon: Icons.assignment_outlined,
+                        title: 'All Surveys',
+                        subtitle: 'View and manage all survey data',
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.allSurveys),
+                      ),
                     ),
-                    _AdminActionTile(
-                      icon: Icons.map_outlined,
-                      title: 'Map View',
-                      subtitle: 'See survey locations on the map',
-                      onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.mapViewScreen),
+                    AnimatedEntry(
+                      index: 4,
+                      child: _AdminActionTile(
+                        icon: Icons.map_outlined,
+                        title: 'Map View',
+                        subtitle: 'See survey locations on the map',
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.mapViewScreen),
+                      ),
                     ),
-                    _AdminActionTile(
-                      icon: Icons.people_outlined,
-                      title: 'Staff Management',
-                      subtitle: 'Add, edit, and manage staff accounts',
-                      onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.staffManagement),
+                    AnimatedEntry(
+                      index: 5,
+                      child: _AdminActionTile(
+                        icon: Icons.people_outlined,
+                        title: 'Staff Management',
+                        subtitle: 'Add, edit, and manage staff accounts',
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.staffManagement),
+                      ),
                     ),
-                    _AdminActionTile(
-                      icon: Icons.file_download_outlined,
-                      title: 'Export Data',
-                      subtitle: 'Download survey data as Excel or CSV',
-                      onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.exportData),
+                    AnimatedEntry(
+                      index: 6,
+                      child: _AdminActionTile(
+                        icon: Icons.file_download_outlined,
+                        title: 'Export Data',
+                        subtitle: 'Download survey data as Excel or CSV',
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.exportData),
+                      ),
                     ),
-                    _AdminActionTile(
-                      icon: Icons.delete_outline,
-                      title: 'Recycle Bin',
-                      subtitle: 'View and restore deleted surveys',
-                      onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.recycleBin),
+                    AnimatedEntry(
+                      index: 7,
+                      child: _AdminActionTile(
+                        icon: Icons.delete_outline,
+                        title: 'Recycle Bin',
+                        subtitle: 'View and restore deleted surveys',
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.recycleBin),
+                      ),
                     ),
-                    _AdminActionTile(
-                      icon: Icons.history,
-                      title: 'Audit Log',
-                      subtitle: 'View system activity history',
-                      onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.auditLog),
+                    AnimatedEntry(
+                      index: 8,
+                      child: _AdminActionTile(
+                        icon: Icons.history,
+                        title: 'Audit Log',
+                        subtitle: 'View system activity history',
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.auditLog),
+                      ),
                     ),
-                    _AdminActionTile(
-                      icon: Icons.person_outline,
-                      title: 'My Profile',
-                      subtitle: 'View and manage your account',
-                      onTap: () => Navigator.pushNamed(
-                          context, AppRoutes.adminProfile),
+                    AnimatedEntry(
+                      index: 9,
+                      child: _AdminActionTile(
+                        icon: Icons.person_outline,
+                        title: 'My Profile',
+                        subtitle: 'View and manage your account',
+                        onTap: () => Navigator.pushNamed(
+                            context, AppRoutes.adminProfile),
+                      ),
                     ),
                   ],
                 ),

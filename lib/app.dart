@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:phia_farmer_survey/config/theme/app_theme.dart';
+import 'package:phia_farmer_survey/config/theme/v2_app_theme.dart';
 import 'package:phia_farmer_survey/config/routes.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
 import 'package:phia_farmer_survey/providers/survey_provider.dart';
@@ -50,8 +50,8 @@ class PhiaApp extends StatelessWidget {
           return MaterialApp(
             title: 'PHIA Foundation',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme,
+            theme: V2AppTheme.lightTheme,
+            darkTheme: V2AppTheme.darkTheme,
             themeMode: themeProvider.themeMode,
             initialRoute: AppRoutes.splash,
             onGenerateRoute: _generateRoute,
@@ -64,9 +64,7 @@ class PhiaApp extends StatelessWidget {
                   statusBarIconBrightness: brightness == Brightness.light
                       ? Brightness.dark
                       : Brightness.light,
-                  systemNavigationBarColor: brightness == Brightness.light
-                      ? const Color(0xFFF5F5F5)
-                      : const Color(0xFF1C1B1F),
+                  systemNavigationBarColor: Theme.of(context).colorScheme.background,
                   systemNavigationBarIconBrightness: brightness == Brightness.light
                       ? Brightness.dark
                       : Brightness.light,

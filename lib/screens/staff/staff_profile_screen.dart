@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
 import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
 import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/app_button.dart';
 import 'package:phia_farmer_survey/core/widgets/app_card.dart';
 import 'package:phia_farmer_survey/core/widgets/app_snackbar.dart';
+import 'package:phia_farmer_survey/core/widgets/app_text_field.dart';
 import 'package:phia_farmer_survey/services/auth_service.dart';
 import 'package:phia_farmer_survey/utils/formatters.dart';
 
@@ -211,27 +213,29 @@ class _PasswordDialogState extends State<_PasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('Change Password'),
+      title: Text('Change Password',
+          style: theme.textTheme.titleLarge),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
+          AppTextField(
+            label: 'Current Password',
             controller: widget.currentCtrl,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Current Password'),
           ),
           const SizedBox(height: AppSpacing.sm),
-          TextField(
+          AppTextField(
+            label: 'New Password',
             controller: widget.newCtrl,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'New Password'),
           ),
           const SizedBox(height: AppSpacing.sm),
-          TextField(
+          AppTextField(
+            label: 'Confirm New Password',
             controller: widget.confirmCtrl,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Confirm New Password'),
           ),
         ],
       ),
@@ -240,15 +244,11 @@ class _PasswordDialogState extends State<_PasswordDialog> {
           onPressed: _isChanging ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _handleChange,
-          child: _isChanging
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Change'),
+        AppButton(
+          label: 'Change',
+          onPressed: _isChanging ? null : _handleChange,
+          loading: _isChanging,
+          variant: AppButtonVariant.primary,
         ),
       ],
     );

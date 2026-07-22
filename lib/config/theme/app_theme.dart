@@ -41,10 +41,8 @@ class AppTheme {
       colorScheme: cs,
       textTheme: AppTypography.textTheme,
       scaffoldBackgroundColor: brightness == Brightness.light
-          ? const Color(0xFFF8FBF5) // off-white with light green tint
+          ? const Color(0xFFF5FAF0) // cool green-tinted off-white
           : const Color(0xFF1A1C19), // soft charcoal with green tint
-
-      // Icon
       iconTheme: _iconTheme(cs),
 
       // App bar

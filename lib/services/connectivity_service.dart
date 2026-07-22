@@ -1,12 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:phia_farmer_survey/utils/logger.dart';
 
 /// Monitors device connectivity and exposes a reactive stream of online/offline
 /// state changes.
 ///
-/// Uses the singleton pattern so that all consumers share the same subscription
-/// to the platform connectivity events.
+/// Uses [connectivity_plus] for radio-level checks and an actual internet
+/// reachability probe ([InternetAddress.lookup]) so the reported state
+/// reflects real internet access, not just a connected Wi-Fi / mobile radio.
 class ConnectivityService {
   // ---------------------------------------------------------------------------
   // Singleton
@@ -23,7 +25,7 @@ class ConnectivityService {
   // ---------------------------------------------------------------------------
   // State
   // ---------------------------------------------------------------------------
-  bool _isConnected = false;
+  bool _isConnected = true;
   StreamSubscription<List<ConnectivityResult>>? _subscription;
   final StreamController<bool> _controller = StreamController<bool>.broadcast();
 
@@ -44,57 +46,77 @@ class ConnectivityService {
     try {
       // Perform an initial check.
       final initialResult = await Connectivity().checkConnectivity();
-      _updateStatus(initialResult);
+      final radioOn = initialResult.any((r) => r != ConnectivityResult.none);
+      _isConnected = radioOn && await _checkInternetReachability();
+      _controller.add(_isConnected);
 
       // Subscribe to ongoing changes.
       _subscription = Connectivity().onConnectivityChanged.listen(
-        _updateStatus,
+        (results) async {
+          final wasConnected = _isConnected;
+          if (results.any((r) => r != ConnectivityResult.none)) {
+            final reachable = await _checkInternetReachability();
+            if (reachable != wasConnected) {
+              _isConnected = reachable;
+              _controller.add(reachable);
+            }
+          } else {
+            if (wasConnected) {
+              _isConnected = false;
+              _controller.add(false);
+            }
+          }
+        },
         onError: (Object error) {
-          AppLogger.error(_tag, 'Connectivity stream error: $error',
-          );
+          AppLogger.error(_tag, 'Connectivity stream error: $error');
         },
       );
 
-      AppLogger.info(_tag, 'Connectivity service initialized – connected: $_isConnected',
+      AppLogger.info(
+        _tag,
+        'Connectivity service initialized – connected: $_isConnected',
       );
     } catch (e, stack) {
-      AppLogger.error(_tag, 'Failed to initialize connectivity service: $e\n$stack',
+      AppLogger.error(
+        _tag,
+        'Failed to initialize connectivity service: $e\n$stack',
       );
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Connectivity check
+  // Internet reachability probe
+  // ---------------------------------------------------------------------------
+
+  /// Performs a DNS lookup on a well-known host to verify actual internet
+  /// access.  Returns `true` if at least one address resolves.
+  Future<bool> _checkInternetReachability() async {
+    try {
+      final result = await InternetAddress.lookup('google.com')
+          .timeout(const Duration(seconds: 3));
+      return result.isNotEmpty &&
+          result.any((addr) => addr.rawAddress.isNotEmpty);
+    } on SocketException catch (_) {
+      return false;
+    } on TimeoutException catch (_) {
+      return false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Connectivity check (legacy, kept for manual triggers)
   // ---------------------------------------------------------------------------
 
   /// Performs a one-off connectivity check and returns the result.
   Future<bool> checkConnectivity() async {
     try {
       final results = await Connectivity().checkConnectivity();
-      _updateStatus(results);
+      _isConnected = results.any((r) => r != ConnectivityResult.none) &&
+          await _checkInternetReachability();
       return _isConnected;
     } catch (e, stack) {
-      AppLogger.error(_tag, 'Failed to check connectivity: $e\n$stack',
-      );
+      AppLogger.error(_tag, 'Failed to check connectivity: $e\n$stack');
       return _isConnected;
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Internal
-  // ---------------------------------------------------------------------------
-
-  void _updateStatus(List<ConnectivityResult> results) {
-    final wasConnected = _isConnected;
-    _isConnected =
-        results.any((r) => r != ConnectivityResult.none);
-
-    if (wasConnected != _isConnected) {
-      AppLogger.info(_tag, _isConnected
-            ? 'Device is now ONLINE (${results.map((r) => r.name).join(', ')})'
-            : 'Device is now OFFLINE',
-      );
-      _controller.add(_isConnected);
     }
   }
 

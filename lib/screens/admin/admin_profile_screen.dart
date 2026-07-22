@@ -3,8 +3,10 @@ import 'package:provider/provider.dart';
 import 'package:phia_farmer_survey/config/theme/app_radius.dart';
 import 'package:phia_farmer_survey/config/theme/app_spacing.dart';
 import 'package:phia_farmer_survey/config/theme/app_typography.dart';
+import 'package:phia_farmer_survey/core/widgets/app_button.dart';
 import 'package:phia_farmer_survey/core/widgets/app_card.dart';
 import 'package:phia_farmer_survey/core/widgets/app_snackbar.dart';
+import 'package:phia_farmer_survey/core/widgets/app_text_field.dart';
 import 'package:phia_farmer_survey/providers/auth_provider.dart';
 import 'package:phia_farmer_survey/services/auth_service.dart';
 import 'package:phia_farmer_survey/utils/formatters.dart';
@@ -43,7 +45,7 @@ class AdminProfileScreen extends StatelessWidget {
             Text(user.displayName, style: theme.textTheme.titleLarge?.copyWith(fontWeight: AppTypography.bold)),
             const SizedBox(height: AppSpacing.xxs),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.xxs),
               decoration: BoxDecoration(
                 color: theme.colorScheme.primary.withValues(alpha: 0.1),
                 borderRadius: AppRadius.fullRadius,
@@ -149,32 +151,26 @@ class _AdminPasswordDialogState extends State<_AdminPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return AlertDialog(
-      title: const Text('Change Password'),
+      title: Text('Change Password', style: theme.textTheme.titleLarge),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: widget.currentCtrl, obscureText: true,
-            decoration: const InputDecoration(labelText: 'Current Password')),
+        AppTextField(label: 'Current Password', controller: widget.currentCtrl, obscureText: true),
         const SizedBox(height: AppSpacing.sm),
-        TextField(controller: widget.newCtrl, obscureText: true,
-            decoration: const InputDecoration(labelText: 'New Password')),
+        AppTextField(label: 'New Password', controller: widget.newCtrl, obscureText: true),
         const SizedBox(height: AppSpacing.sm),
-        TextField(controller: widget.confirmCtrl, obscureText: true,
-            decoration: const InputDecoration(labelText: 'Confirm New Password')),
+        AppTextField(label: 'Confirm New Password', controller: widget.confirmCtrl, obscureText: true),
       ]),
       actions: [
         TextButton(
           onPressed: _isChanging ? null : () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _handleChange,
-          child: _isChanging
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Change'),
+        AppButton(
+          label: 'Change',
+          onPressed: _isChanging ? null : _handleChange,
+          loading: _isChanging,
+          variant: AppButtonVariant.primary,
         ),
       ],
     );

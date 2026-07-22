@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:phia_farmer_survey/models/sync_status.dart';
+import 'package:phia_farmer_survey/providers/sync_provider.dart';
+import 'package:provider/provider.dart';
 
-/// Compact badge displaying the synchronization status of a survey.
-///
-/// Shows a colored chip with an icon and label matching the
-/// survey's current [SyncStatus].
 class SyncStatusBadge extends StatelessWidget {
   final String syncStatusString;
   final bool compact;
@@ -17,40 +15,65 @@ class SyncStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final status = SyncStatus.fromString(syncStatusString);
 
-    if (compact) {
-      return Chip(
-        avatar: Icon(status.icon, size: 14, color: status.color),
-        label: Text(
-          status.displayName,
-          style: TextStyle(
-            color: status.color,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        backgroundColor: status.color.withValues(alpha: 0.08),
-        side: BorderSide(color: status.color.withValues(alpha: 0.3)),
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      );
+    Color color;
+    Color onColor;
+    switch (status) {
+      case SyncStatus.synced:
+        color = theme.colorScheme.primaryContainer;
+        onColor = theme.colorScheme.onPrimaryContainer;
+        break;
+      case SyncStatus.pending:
+        color = theme.colorScheme.secondaryContainer;
+        onColor = theme.colorScheme.onSecondaryContainer;
+        break;
+      case SyncStatus.failed:
+        color = theme.colorScheme.errorContainer;
+        onColor = theme.colorScheme.onErrorContainer;
+        break;
+      case SyncStatus.draft:
+        color = theme.colorScheme.tertiaryContainer;
+        onColor = theme.colorScheme.onTertiaryContainer;
+        break;
     }
 
     return Chip(
-      avatar: Icon(status.icon, size: 16, color: status.color),
+      avatar: Icon(status.icon, size: compact ? 14 : 16, color: onColor),
       label: Text(
         status.displayName,
-        style: TextStyle(
-          color: status.color,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+        style: theme.textTheme.labelSmall?.copyWith(color: onColor),
       ),
-      backgroundColor: status.color.withValues(alpha: 0.08),
-      side: BorderSide(color: status.color.withValues(alpha: 0.3)),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      backgroundColor: color,
+      side: BorderSide.none,
+      padding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
+  }
+}
+
+class HeaderSyncBadge extends StatelessWidget {
+  const HeaderSyncBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final syncProvider = context.watch<SyncProvider>();
+    if (syncProvider.isSyncing) {
+      return const SyncStatusBadge(syncStatusString: 'Pending', compact: true);
+    }
+    if (syncProvider.hasPendingSurveys) {
+      return SyncStatusBadge(
+        syncStatusString: 'Pending',
+        compact: true,
+      );
+    }
+    if (syncProvider.lastSyncTime != null) {
+      return const SyncStatusBadge(
+        syncStatusString: 'Synced',
+        compact: true,
+      );
+    }
+    return const SizedBox.shrink();
   }
 }

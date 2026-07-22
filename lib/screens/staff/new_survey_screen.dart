@@ -1082,21 +1082,21 @@ class _DropdownField extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppCard(
       variant: AppCardVariant.filled,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.xs, vertical: 0,
-      ),
+      padding: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: DropdownButtonFormField<String>(
         initialValue: value,
         isDense: true,
+        isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: Icon(prefixIcon),
+          prefixIcon: Icon(prefixIcon, size: 18),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
           errorBorder: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.xs, vertical: 10,
+            horizontal: AppSpacing.sm, vertical: 12,
           ),
           isDense: true,
         ),
