@@ -51,7 +51,7 @@ class _V2PhotoSectionState extends State<V2PhotoSection> {
         widget.onChanged(_photoPath);
       }
     } catch (e) {
-      if (mounted) AppSnackbar.show(context, e.toString(), isError: true);
+      if (mounted) AppSnackbar.error(context, e.toString());
     }
   }
 
@@ -82,7 +82,7 @@ class _V2PhotoSectionState extends State<V2PhotoSection> {
                   top: 8,
                   right: 8,
                   child: CircleAvatar(
-                    backgroundColor: Colors.black.withOpacity(0.5),
+                    backgroundColor: Colors.black.withValues(alpha: 0.5),
                     child: IconButton(
                       icon: const Icon(Icons.close, color: Colors.white),
                       onPressed: _removePhoto,
@@ -100,11 +100,10 @@ class _V2PhotoSectionState extends State<V2PhotoSection> {
               height: 200,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceVariant.withOpacity(0.5),
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: V2AppRadius.allLg,
                 border: Border.all(
                   color: theme.colorScheme.outlineVariant,
-                  dashPattern: const [4, 4],
                 ),
               ),
               child: Column(

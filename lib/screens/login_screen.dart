@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:phia_farmer_survey/config/theme/v2_app_animations.dart';
 import 'package:phia_farmer_survey/config/theme/v2_app_colors.dart';
 import 'package:phia_farmer_survey/config/theme/v2_app_spacing.dart';
 import 'package:phia_farmer_survey/core/widgets/animated_entry.dart';
@@ -26,7 +25,6 @@ class LoginScreen extends StatelessWidget {
             child: SingleChildScrollView(
               padding: V2AppSpacing.horizXl,
               child: AnimatedEntry(
-                duration: V2AppAnimations.slow,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.stretch,

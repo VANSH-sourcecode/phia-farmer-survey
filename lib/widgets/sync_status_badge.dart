@@ -33,7 +33,11 @@ class SyncStatusBadge extends StatelessWidget {
         color = theme.colorScheme.errorContainer;
         onColor = theme.colorScheme.onErrorContainer;
         break;
-      case SyncStatus.draft:
+      case SyncStatus.syncing:
+        color = theme.colorScheme.tertiaryContainer;
+        onColor = theme.colorScheme.onTertiaryContainer;
+        break;
+      case SyncStatus.local:
         color = theme.colorScheme.tertiaryContainer;
         onColor = theme.colorScheme.onTertiaryContainer;
         break;

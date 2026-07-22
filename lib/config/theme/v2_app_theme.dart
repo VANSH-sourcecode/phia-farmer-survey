@@ -28,11 +28,9 @@ class V2AppTheme {
         onError: V2AppColors.onError,
         errorContainer: V2AppColors.lightErrorContainer,
         onErrorContainer: V2AppColors.onLightErrorContainer,
-        background: V2AppColors.lightBackground,
-        onBackground: V2AppColors.onLightBackground,
         surface: V2AppColors.lightSurface,
         onSurface: V2AppColors.onLightSurface,
-        surfaceVariant: V2AppColors.lightSurfaceVariant,
+        surfaceContainerHighest: V2AppColors.lightSurfaceVariant,
         onSurfaceVariant: V2AppColors.onLightSurfaceVariant,
         outline: V2AppColors.lightOutline,
         outlineVariant: V2AppColors.lightOutlineVariant,
@@ -45,7 +43,7 @@ class V2AppTheme {
       ),
       scaffoldBackgroundColor: V2AppColors.lightBackground,
       textTheme: V2AppTypography.textTheme,
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: V2AppRadius.allLg),
         color: V2AppColors.lightSurface,
@@ -65,7 +63,7 @@ class V2AppTheme {
           borderSide: BorderSide(color: V2AppColors.lightPrimary, width: 2.0),
         ),
         filled: true,
-        fillColor: V2AppColors.lightSurfaceVariant.withOpacity(0.4),
+        fillColor: V2AppColors.lightSurfaceVariant.withValues(alpha: 0.4),
       ),
       buttonTheme: ButtonThemeData(
         shape: RoundedRectangleBorder(borderRadius: V2AppRadius.allXl),
@@ -99,11 +97,9 @@ class V2AppTheme {
         onError: V2AppColors.onDarkError,
         errorContainer: V2AppColors.darkErrorContainer,
         onErrorContainer: V2AppColors.onDarkErrorContainer,
-        background: V2AppColors.darkBackground,
-        onBackground: V2AppColors.onDarkBackground,
         surface: V2AppColors.darkSurface,
         onSurface: V2AppColors.onDarkSurface,
-        surfaceVariant: V2AppColors.darkSurfaceVariant,
+        surfaceContainerHighest: V2AppColors.darkSurfaceVariant,
         onSurfaceVariant: V2AppColors.onDarkSurfaceVariant,
         outline: V2AppColors.darkOutline,
         outlineVariant: V2AppColors.darkOutlineVariant,
@@ -116,7 +112,7 @@ class V2AppTheme {
       ),
       scaffoldBackgroundColor: V2AppColors.darkBackground,
       textTheme: V2AppTypography.textTheme,
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: V2AppRadius.allLg),
         color: V2AppColors.darkSurface,
@@ -136,7 +132,7 @@ class V2AppTheme {
           borderSide: BorderSide(color: V2AppColors.darkPrimary, width: 2.0),
         ),
         filled: true,
-        fillColor: V2AppColors.darkSurfaceVariant.withOpacity(0.4),
+        fillColor: V2AppColors.darkSurfaceVariant.withValues(alpha: 0.4),
       ),
       buttonTheme: ButtonThemeData(
         shape: RoundedRectangleBorder(borderRadius: V2AppRadius.allXl),
@@ -147,8 +143,4 @@ class V2AppTheme {
       ),
     );
   }
-}
-
-extension ColorSchemeError on ColorScheme {
-  Color get onErrorContainer => onLightErrorContainer;
 }

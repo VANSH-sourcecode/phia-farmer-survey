@@ -64,7 +64,7 @@ class PhiaApp extends StatelessWidget {
                   statusBarIconBrightness: brightness == Brightness.light
                       ? Brightness.dark
                       : Brightness.light,
-                  systemNavigationBarColor: Theme.of(context).colorScheme.background,
+                  systemNavigationBarColor: Theme.of(context).colorScheme.surface,
                   systemNavigationBarIconBrightness: brightness == Brightness.light
                       ? Brightness.dark
                       : Brightness.light,

@@ -1,3 +1,5 @@
+import 'package:flutter/animation.dart';
+
 class V2AppAnimations {
   V2AppAnimations._();
 
@@ -6,7 +8,7 @@ class V2AppAnimations {
   static const Duration slow = Duration(milliseconds: 350);
   static const Duration pageTransition = Duration(milliseconds: 300);
 
-  static const Curve decelerate = Curves.decelerate;
-  static const Curve fastOutSlowIn = Curves.fastOutSlowIn;
-  static const Curve easeInOut = Curves.easeInOut;
+  static final Curve decelerate = Curves.decelerate;
+  static final Curve fastOutSlowIn = Curves.fastOutSlowIn;
+  static final Curve easeInOut = Curves.easeInOut;
 }

@@ -50,7 +50,7 @@ class _LoginHeaderState extends State<LoginHeader>
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: isDarkMode
-                    ? [V2AppColors.darkPrimary, V2AppColors.darkPrimary.withOpacity(0.7)]
+                    ? [V2AppColors.darkPrimary, V2AppColors.darkPrimary.withValues(alpha: 0.7)]
                     : [V2AppColors.lightPrimary, V2AppColors.lightPrimaryContainer],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,

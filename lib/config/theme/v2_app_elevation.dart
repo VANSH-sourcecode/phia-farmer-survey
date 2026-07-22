@@ -6,12 +6,12 @@ class V2AppElevation {
 
   static final List<BoxShadow> soft = [
     BoxShadow(
-      color: V2AppColors.lightShadow.withOpacity(0.08),
+      color: V2AppColors.lightShadow.withValues(alpha: 0.08),
       blurRadius: 10,
       offset: const Offset(0, 4),
     ),
      BoxShadow(
-      color: V2AppColors.lightShadow.withOpacity(0.03),
+      color: V2AppColors.lightShadow.withValues(alpha: 0.03),
       blurRadius: 3,
       offset: const Offset(0, 1),
     ),
@@ -19,13 +19,13 @@ class V2AppElevation {
 
   static final List<BoxShadow> medium = [
     BoxShadow(
-      color: V2AppColors.lightShadow.withOpacity(0.12),
+      color: V2AppColors.lightShadow.withValues(alpha: 0.12),
       blurRadius: 20,
       offset: const Offset(0, 8),
       spreadRadius: -4
     ),
     BoxShadow(
-      color: V2AppColors.lightShadow.withOpacity(0.05),
+      color: V2AppColors.lightShadow.withValues(alpha: 0.05),
       blurRadius: 5,
       offset: const Offset(0, 2),
     ),
@@ -33,13 +33,13 @@ class V2AppElevation {
 
   static final List<BoxShadow> hard = [
     BoxShadow(
-      color: V2AppColors.lightShadow.withOpacity(0.18),
+      color: V2AppColors.lightShadow.withValues(alpha: 0.18),
       blurRadius: 30,
       offset: const Offset(0, 15),
       spreadRadius: -5
     ),
      BoxShadow(
-      color: V2AppColors.lightShadow.withOpacity(0.08),
+      color: V2AppColors.lightShadow.withValues(alpha: 0.08),
       blurRadius: 8,
       offset: const Offset(0, 4),
     ),
@@ -47,7 +47,7 @@ class V2AppElevation {
 
   static final List<BoxShadow> darkSoft = [
     BoxShadow(
-      color: V2AppColors.darkShadow.withOpacity(0.15),
+      color: V2AppColors.darkShadow.withValues(alpha: 0.15),
       blurRadius: 10,
       offset: const Offset(0, 4),
     ),
@@ -55,7 +55,7 @@ class V2AppElevation {
 
   static final List<BoxShadow> darkMedium = [
      BoxShadow(
-      color: V2AppColors.darkShadow.withOpacity(0.20),
+      color: V2AppColors.darkShadow.withValues(alpha: 0.20),
       blurRadius: 20,
       offset: const Offset(0, 8),
     ),
@@ -63,7 +63,7 @@ class V2AppElevation {
 
    static final List<BoxShadow> darkHard = [
      BoxShadow(
-      color: V2AppColors.darkShadow.withOpacity(0.25),
+      color: V2AppColors.darkShadow.withValues(alpha: 0.25),
       blurRadius: 30,
       offset: const Offset(0, 15),
     ),

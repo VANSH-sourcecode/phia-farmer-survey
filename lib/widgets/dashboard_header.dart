@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:phia_farmer_survey/config/theme/v2_app_radius.dart';
 import 'package:phia_farmer_survey/config/theme/v2_app_spacing.dart';
-import 'package:phia_farmer_survey/providers/sync_provider.dart';
 import 'package:phia_farmer_survey/widgets/sync_status_badge.dart';
-import 'package:provider/provider.dart';
 
 class DashboardHeader extends StatelessWidget {
   final String displayName;
@@ -46,7 +43,7 @@ class DashboardHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: V2AppSpacing.md),
-        const SyncStatusBadge(),
+        const HeaderSyncBadge(),
       ],
     );
   }

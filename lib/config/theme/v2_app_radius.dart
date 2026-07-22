@@ -17,15 +17,15 @@ class V2AppRadius {
   static const BorderRadius allXl = BorderRadius.all(Radius.circular(xl));
   static const BorderRadius allXxl = BorderRadius.all(Radius.circular(xxl));
 
-  static final BorderRadius topXs = const BorderRadius.only(topLeft: Radius.circular(xs), topRight: Radius.circular(xs));
-  static final BorderRadius topSm = const BorderRadius.only(topLeft: Radius.circular(sm), topRight: Radius.circular(sm));
-  static final BorderRadius topMd = const BorderRadius.only(topLeft: Radius.circular(md), topRight: Radius.circular(md));
-  static final BorderRadius topLg = const BorderRadius.only(topLeft: Radius.circular(lg), topRight: Radius.circular(lg));
-  static final BorderRadius topXl = const BorderRadius.only(topLeft: Radius.circular(xl), topRight: Radius.circular(xl));
+  static const BorderRadius topXs = BorderRadius.only(topLeft: Radius.circular(xs), topRight: Radius.circular(xs));
+  static const BorderRadius topSm = BorderRadius.only(topLeft: Radius.circular(sm), topRight: Radius.circular(sm));
+  static const BorderRadius topMd = BorderRadius.only(topLeft: Radius.circular(md), topRight: Radius.circular(md));
+  static const BorderRadius topLg = BorderRadius.only(topLeft: Radius.circular(lg), topRight: Radius.circular(lg));
+  static const BorderRadius topXl = BorderRadius.only(topLeft: Radius.circular(xl), topRight: Radius.circular(xl));
 
-  static final BorderRadius bottomXs = const BorderRadius.only(bottomLeft: Radius.circular(xs), bottomRight: Radius.circular(xs));
-  static final BorderRadius bottomSm = const BorderRadius.only(bottomLeft: Radius.circular(sm), bottomRight: Radius.circular(sm));
-  static final BorderRadius bottomMd = const BorderRadius.only(bottomLeft: Radius.circular(md), bottomRight: Radius.circular(md));
-  static final BorderRadius bottomLg = const BorderRadius.only(bottomLeft: Radius.circular(lg), bottomRight: Radius.circular(lg));
-  static final BorderRadius bottomXl = const BorderRadius.only(bottomLeft: Radius.circular(xl), bottomRight: Radius.circular(xl));
+  static const BorderRadius bottomXs = BorderRadius.only(bottomLeft: Radius.circular(xs), bottomRight: Radius.circular(xs));
+  static const BorderRadius bottomSm = BorderRadius.only(bottomLeft: Radius.circular(sm), bottomRight: Radius.circular(sm));
+  static const BorderRadius bottomMd = BorderRadius.only(bottomLeft: Radius.circular(md), bottomRight: Radius.circular(md));
+  static const BorderRadius bottomLg = BorderRadius.only(bottomLeft: Radius.circular(lg), bottomRight: Radius.circular(lg));
+  static const BorderRadius bottomXl = BorderRadius.only(bottomLeft: Radius.circular(xl), bottomRight: Radius.circular(xl));
 }

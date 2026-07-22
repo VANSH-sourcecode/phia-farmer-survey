@@ -16,7 +16,7 @@ class SyncButton extends StatelessWidget {
           ? null
           : () {
               syncProvider.triggerManualSync();
-              AppSnackbar.show(context, 'Manual sync triggered...');
+              AppSnackbar.info(context, 'Manual sync triggered...');
             },
       icon: isLoading
           ? const SizedBox(

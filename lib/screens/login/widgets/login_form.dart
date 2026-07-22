@@ -45,8 +45,7 @@ class _LoginFormState extends State<LoginForm> {
           : AppRoutes.staffDashboard;
       Navigator.of(context).pushReplacementNamed(route);
     } else {
-      AppSnackbar.show(context, authProvider.error ?? 'Sign-in failed',
-          isError: true);
+      AppSnackbar.error(context, authProvider.error ?? 'Sign-in failed');
       authProvider.clearError();
     }
   }

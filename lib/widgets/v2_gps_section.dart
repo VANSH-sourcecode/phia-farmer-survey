@@ -46,10 +46,10 @@ class _V2GpsSectionState extends State<V2GpsSection> {
       });
       widget.onChanged(_latitude, _longitude, _gpsAccuracy, _gpsAccurate);
       if (mounted) {
-        AppSnackbar.show(context, 'GPS location captured!');
+        AppSnackbar.info(context, 'GPS location captured!');
       }
     } catch (e) {
-      if (mounted) AppSnackbar.show(context, e.toString(), isError: true);
+      if (mounted) AppSnackbar.error(context, e.toString());
     }
     setState(() => _isCapturing = false);
   }
@@ -65,7 +65,7 @@ class _V2GpsSectionState extends State<V2GpsSection> {
         if (hasLocation)
           Card(
             elevation: 0,
-            color: theme.colorScheme.surfaceVariant.withOpacity(0.5),
+            color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
             child: Padding(
               padding: V2AppSpacing.allMd,
               child: Column(
