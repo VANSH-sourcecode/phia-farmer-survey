@@ -25,24 +25,42 @@ class V2SyncStatusCard extends StatelessWidget {
         ? theme.colorScheme.primaryContainer
         : theme.colorScheme.errorContainer;
 
+    final subtitle = syncProvider.isSyncing
+        ? 'Syncing now...'
+        : syncProvider.lastSyncTime != null
+            ? 'Last sync: ${AppFormatters.timeAgo(syncProvider.lastSyncTime!)}'
+            : 'Not synced yet';
+
     return DecoratedBox(
       decoration: BoxDecoration(
+        borderRadius: V2AppRadius.allXl,
         boxShadow: isDark ? V2AppElevation.darkSoft : V2AppElevation.soft,
       ),
       child: Material(
         color: theme.cardColor,
-        borderRadius: V2AppRadius.allLg,
+        borderRadius: V2AppRadius.allXl,
+        shape: RoundedRectangleBorder(
+          borderRadius: V2AppRadius.allXl,
+          side: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.35),
+          ),
+        ),
         child: Padding(
           padding: V2AppSpacing.allMd,
           child: Row(
             children: [
-              CircleAvatar(
-                backgroundColor: iconBgColor,
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: iconBgColor,
+                  shape: BoxShape.circle,
+                ),
                 child: Icon(
                   connectivity.isConnected
                       ? Icons.cloud_sync_rounded
                       : Icons.cloud_off_rounded,
                   color: iconColor,
+                  size: 24,
                 ),
               ),
               const SizedBox(width: V2AppSpacing.md),
@@ -55,12 +73,13 @@ class V2SyncStatusCard extends StatelessWidget {
                       style: theme.textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    if (syncProvider.lastSyncTime != null)
-                      Text(
-                        'Last sync: ${AppFormatters.timeAgo(syncProvider.lastSyncTime!)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
+                    ),
                   ],
                 ),
               ),
