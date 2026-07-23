@@ -127,7 +127,13 @@ class SyncService {
   /// Executes a complete bidirectional sync cycle:
   /// 1. Upload pending local surveys -> Firestore.
   /// 2. Download server-side changes -> local SQLite.
-  Future<void> performFullSync() async {
+  Future<void> performFullSync({String? userId}) async {
+    final effectiveUserId = userId ?? _currentUserId;
+    if (effectiveUserId == null) {
+      AppLogger.warning(_tag, 'Skipping sync - no user ID available');
+      return;
+    }
+
     if (!ConnectivityService.instance.isConnected) {
       AppLogger.debug(_tag, 'Skipping sync - device offline');
       return;
@@ -141,8 +147,8 @@ class SyncService {
     _emitEvent(type: 'sync_started');
 
     try {
-      await _uploadPendingSurveys();
-      await _downloadServerChanges();
+      await _uploadPendingSurveys(effectiveUserId);
+      await _downloadServerChanges(effectiveUserId); // Correctly call download
       _lastSyncTime = DateTime.now();
 
       // Persist the last sync time.
@@ -166,13 +172,9 @@ class SyncService {
   // Upload
   // ---------------------------------------------------------------------------
 
-  Future<void> _uploadPendingSurveys() async {
+  Future<void> _uploadPendingSurveys(String userId) async {
     final dbService = DatabaseService.instance;
-    if (_currentUserId == null) {
-      AppLogger.warning(_tag, 'Cannot upload surveys — no current user');
-      return;
-    }
-    final surveys = await dbService.getSurveysToSync(_currentUserId!);
+    final surveys = await dbService.getSurveysToSync(userId);
 
     if (surveys.isEmpty) {
       AppLogger.debug(_tag, 'No surveys to upload');
@@ -187,7 +189,7 @@ class SyncService {
     }
 
     // After all uploads, update the user's Firestore profile with counts.
-    await _updateUserSurveyCounts();
+    await _updateUserSurveyCounts(userId);
   }
 
   Future<void> _uploadSingleSurvey(SurveyModel survey) async {
@@ -313,19 +315,17 @@ class SyncService {
     }
   }
 
-  Future<void> _updateUserSurveyCounts() async {
-    if (_currentUserId == null) return;
-
+  Future<void> _updateUserSurveyCounts(String userId) async {
     try {
       final dbService = DatabaseService.instance;
       final syncCounts =
-          await dbService.getSyncStatusCounts(_currentUserId!);
+          await dbService.getSyncStatusCounts(userId);
       final total = syncCounts.values.fold<int>(0, (a, b) => a + b);
       final pending = (syncCounts['pending'] ?? 0) +
           (syncCounts['failed'] ?? 0) +
           (syncCounts['syncing'] ?? 0);
 
-      await _firestore.collection('users').doc(_currentUserId!).set(
+      await _firestore.collection('users').doc(userId).set(
         {
           'totalSurveys': total,
           'pendingSyncCount': pending,
@@ -343,9 +343,7 @@ class SyncService {
   // Download
   // ---------------------------------------------------------------------------
 
-  Future<void> _downloadServerChanges() async {
-    if (_currentUserId == null) return;
-
+  Future<void> _downloadServerChanges(String userId) async {
     final dbService = DatabaseService.instance;
 
     try {
@@ -364,9 +362,9 @@ class SyncService {
 
       final querySnapshot = await _firestore
           .collection('surveys')
-          .where('createdBy', isEqualTo: _currentUserId)
+          .where('createdBy', isEqualTo: userId)
           .where('updatedAt', isGreaterThan: lastDownloadTimestamp)
-          .orderBy('updatedAt')
+          .orderBy('updatedAt', descending: false) // Ensure correct ordering
           .get();
 
       if (querySnapshot.docs.isEmpty) {
@@ -424,23 +422,23 @@ class SyncService {
   // ---------------------------------------------------------------------------
 
   /// Resets all failed surveys back to pending and triggers a full sync.
-  Future<void> manualSync() async {
-    if (_currentUserId == null) return;
-
+  Future<void> manualSync(String userId) async {
     try {
       final db = await DatabaseHelper.instance.database;
       await db.rawUpdate(
-        "UPDATE surveys SET syncStatus = 'pending', lastSyncError = NULL "
+        "UPDATE surveys SET syncStatus = 'pending', lastSyncError = NULL, syncAttempts = 0 "
         "WHERE syncStatus = 'failed' AND isDeleted = 0 AND createdBy = ?",
-        [_currentUserId],
+        [userId],
       );
     AppLogger.info(_tag, 'Manual sync triggered - failed surveys reset to pending',
       );
 
-      await performFullSync();
+      // Explicitly pass userId to ensure correct context
+      await performFullSync(userId: userId);
     } catch (e, stack) {
       AppLogger.error(_tag, 'Manual sync failed: $e\n$stack',
       );
+      _emitEvent(type: 'sync_error', message: 'Manual sync failed: $e');
     }
   }
 

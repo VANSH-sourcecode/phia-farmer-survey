@@ -113,21 +113,22 @@ class SyncProvider extends ChangeNotifier {
 
   /// Triggers a manual synchronization.
   Future<void> triggerManualSync() async {
-    if (_isSyncing) return;
+    if (_isSyncing || _currentUserId == null) return;
 
     _isSyncing = true;
     _lastSyncMessage = 'Starting manual sync...';
     notifyListeners();
 
     try {
-      await SyncService.instance.manualSync();
+      // The SyncService will emit events to update state,
+      // including setting _isSyncing back to false.
+      await SyncService.instance.manualSync(_currentUserId!);
     } catch (e) {
       _lastSyncMessage = 'Manual sync failed: $e';
+      _isSyncing = false; // Ensure isSyncing is reset on error
       AppLogger.error(_tag, 'Manual sync failed: $e');
+      notifyListeners();
     }
-
-    _isSyncing = false;
-    notifyListeners();
   }
 
   /// Refreshes the sync status counts from the local database.

@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart';
 import 'package:phia_farmer_survey/utils/logger.dart';
+import 'dart:async';
 
 /// SQLite database lifecycle manager.
 ///
@@ -28,14 +29,32 @@ class DatabaseHelper {
   // Database reference
   // ---------------------------------------------------------------------------
   Database? _database;
+  Completer<Database>? _dbOpenCompleter;
 
   /// Returns the database instance, initializing it lazily if needed.
   Future<Database> get database async {
     if (_database != null && _database!.isOpen) {
       return _database!;
     }
-    _database = await _initDatabase();
-    return _database!;
+    // If initialization is already in progress, wait for it to complete.
+    if (_dbOpenCompleter != null) {
+      return _dbOpenCompleter!.future;
+    }
+
+    // First caller triggers initialization.
+    _dbOpenCompleter = Completer<Database>();
+    try {
+      final db = await _initDatabase();
+      _database = db;
+      _dbOpenCompleter!.complete(db);
+      return db;
+    } catch (e) {
+      _dbOpenCompleter!.completeError(e);
+      rethrow;
+    } finally {
+      // Allow re-initialization on next call if this one failed.
+      _dbOpenCompleter = null;
+    }
   }
 
   // ---------------------------------------------------------------------------
